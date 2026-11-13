@@ -585,6 +585,9 @@
         <p class="resultado-etiqueta">Deterioro aeróbico funcional (FAI) <button type="button" class="info-btn" data-tip="fai" aria-label="Definición">?</button></p>
         <p class="resultado-valor valor"><span id="valorFai">—</span> <small>%</small></p>
         <p class="resultado-nota" id="notaFai"></p>
+        <p class="resultado-etiqueta" style="margin-top:12px;">Respuesta tensora al ejercicio <button type="button" class="info-btn" data-tip="respuestatensora" aria-label="Definición">?</button></p>
+        <p class="resultado-valor valor" style="font-size:1.1rem;" id="valorRespuestaTensora">—</p>
+        <p class="resultado-nota" id="notaRespuestaTensora"></p>
       </div>
       <div id="avisosResultado"></div>
     </div>
@@ -804,6 +807,7 @@ const DEFINICIONES_CAMPO = {
   vo2dir: "Medición opcional por ergoespirometría (circuito abierto). Bruce y cols.² definieron el VO2máx como el nivel más alto de VO2 en muestras consecutivas de 60 s, que ocurría casi siempre en el último minuto. Nota (no es del artículo): los laboratorios actuales suelen usar promedios más cortos (p. ej. 15-30 s) y criterios de verificación del máximo; registre el método usado en observaciones, porque los valores no son equivalentes.",
   vo2est: "SEE (error estándar de estimación): 3,22 ml·kg⁻¹·min⁻¹ en el grupo de derivación de Bruce y cols.² (Tabla A, parte II, paso 2); a menor SEE, mayor precisión. r = 0,920 (r² = 0,846) entre el VO2máx estimado con la duración y el sexo y el medido directamente. Los autores señalan que esta estimación es más confiable que la basada en ejercicio submáximo y que solo aplica al protocolo multiestadio estandarizado y a personas sanas (la ecuación 8 es para hombres con enfermedad cardiovascular). MET = VO2 ÷ 3,5 ml·kg⁻¹·min⁻¹ (convención general; no es del artículo).",
   fai: "FAI = (VO2máx predicho − VO2máx observado o estimado) ÷ VO2máx predicho × 100². El VO2máx predicho depende del sexo, la edad y la actividad física habitual (ecuaciones 3 a 6). Un FAI positivo indica déficit respecto de lo esperado para una persona sana comparable; uno negativo, un valor superior al esperado. En las personas sanas del estudio fue 0 ± 16 % en hombres y −1 ± 15 % en mujeres (media ± DE, Tabla IV): interprételo con esa dispersión. Aquí se usa el VO2máx directo si se registró; si no, el estimado.",
+  respuestatensora: "Análisis simple, no del artículo de Bruce y cols.²: compara la TA de reposo con la TAS/TAD registradas en los estadios y al fin de la prueba, según los criterios de terminación de la prueba de esfuerzo del ACSM³. Se marca 'Hipotensiva o plana' si la TAS cae ≥10 mmHg entre dos puntos pese al incremento de la carga (criterio de terminación absoluto si hay otros signos de isquemia, relativo si no); 'Hipertensiva exagerada' si la TAS pico supera 250 mmHg o la TAD pico supera 115 mmHg; 'Atenuada' si la TAS pico no supera la de reposo sin llegar al criterio de caída; y 'Normal' si la TAS aumenta de forma progresiva con la carga y la TAD cambia poco. Es una lectura orientadora, no un diagnóstico: correlaciónela siempre con la clínica.",
 };
 
 document.querySelectorAll(".info-btn").forEach((btn) => {
@@ -1336,6 +1340,14 @@ const FAI_PRED = {
 };
 const EDAD_MIN_ESTUDIO = 29, EDAD_MAX_ESTUDIO = 73; // rango de edad del estudio de derivación
 
+// Respuesta tensora (TA) al ejercicio — criterios de terminación de la prueba del ACSM³
+// (no son del artículo de Bruce y cols.²): caída de TAS ≥10 mmHg pese a un incremento de
+// la carga (absoluto si se acompaña de otros signos de isquemia, relativo si no), y
+// respuesta hipertensiva exagerada (TAS >250 o TAD >115 mmHg).
+const CAIDA_TAS_ALARMA = 10;
+const TAS_HIPERTENSIVA_EXAGERADA = 250;
+const TAD_HIPERTENSIVA_EXAGERADA = 115;
+
 function duracionSegundos() {
   const eMin = document.getElementById("durMin").value.trim();
   const eSeg = document.getElementById("durSeg").value.trim();
@@ -1389,6 +1401,49 @@ function obtenerResultados() {
   r.fcMaxPct = (r.fcMax !== null && isFinite(fcMaxCalc)) ? r.fcMax / fcMaxCalc * 100 : null;
   const fcRec1 = filas.find((f) => f.clave === "r1").fc;
   r.recFc1 = (r.fcMax !== null && fcRec1 !== null) ? r.fcMax - fcRec1 : null;
+
+  // Respuesta tensora (TA) al ejercicio: compara la TA de reposo con la registrada en cada
+  // estadio y al fin de la prueba (criterios de terminación del ACSM³, no del artículo de Bruce).
+  const tasReposoVal = parseFloat(document.getElementById("tasReposo").value);
+  const tadReposoVal = parseFloat(document.getElementById("tadReposo").value);
+  const puntosTa = [];
+  if (isFinite(tasReposoVal)) puntosTa.push({ etiqueta: "reposo", tas: tasReposoVal });
+  enEsfuerzo.forEach((f) => { if (f.tas !== null) puntosTa.push({ etiqueta: etiquetaFila(f), tas: f.tas, tad: f.tad }); });
+  if (puntosTa.length >= 2) {
+    let caida = null;
+    for (let i = 1; i < puntosTa.length && !caida; i++) {
+      for (let j = 0; j < i; j++) {
+        const dif = puntosTa[j].tas - puntosTa[i].tas;
+        if (dif >= CAIDA_TAS_ALARMA) { caida = { desde: puntosTa[j], hasta: puntosTa[i], dif }; break; }
+      }
+    }
+    const tasEjercicio = puntosTa.filter((p) => p.etiqueta !== "reposo").map((p) => p.tas);
+    const tadEjercicio = puntosTa.filter((p) => p.etiqueta !== "reposo" && p.tad !== null).map((p) => p.tad);
+    const tasPico = tasEjercicio.length ? Math.max(...tasEjercicio) : null;
+    const tadPico = tadEjercicio.length ? Math.max(...tadEjercicio) : null;
+    const hiperExagerada = (tasPico !== null && tasPico > TAS_HIPERTENSIVA_EXAGERADA) || (tadPico !== null && tadPico > TAD_HIPERTENSIVA_EXAGERADA);
+    const deltaTas = (tasPico !== null && isFinite(tasReposoVal)) ? tasPico - tasReposoVal : null;
+    const deltaTad = (tadPico !== null && isFinite(tadReposoVal)) ? tadPico - tadReposoVal : null;
+
+    let clasificacion, notaClasificacion;
+    if (caida) {
+      clasificacion = "Hipotensiva o plana (bandera de alarma)";
+      notaClasificacion = `La TAS cayó ${caida.dif.toFixed(0)} mmHg entre ${caida.desde.etiqueta} (${caida.desde.tas} mmHg) y ${caida.hasta.etiqueta} (${caida.hasta.tas} mmHg) pese al incremento de la carga: criterio de terminación de la prueba (ACSM³) — absoluto si hubo otros signos de isquemia, relativo si no.`;
+      r.avisos.push(`Respuesta tensora anómala: caída de la TAS de ${caida.dif.toFixed(0)} mmHg (de ${caida.desde.etiqueta} a ${caida.hasta.etiqueta}) pese al incremento de la carga. Revise si se acompañó de otros signos de isquemia.`);
+    } else if (hiperExagerada) {
+      clasificacion = "Hipertensiva exagerada";
+      notaClasificacion = `TAS pico ${tasPico ?? "—"} mmHg / TAD pico ${tadPico ?? "—"} mmHg: supera el umbral de terminación de la prueba del ACSM³ (TAS >250 o TAD >115 mmHg).`;
+      r.avisos.push("Respuesta tensora anómala: la TAS y/o la TAD pico superan el umbral de terminación de la prueba (TAS >250 o TAD >115 mmHg, ACSM³).");
+    } else if (deltaTas !== null && deltaTas <= 0) {
+      clasificacion = "Atenuada (sin el aumento progresivo esperado)";
+      notaClasificacion = `TAS pico ${tasPico} mmHg, igual o por debajo de la de reposo (${tasReposoVal} mmHg). No alcanza el criterio de caída ≥10 mmHg, pero tampoco muestra el aumento progresivo esperado con la carga.`;
+    } else {
+      clasificacion = "Normal (aumento progresivo)";
+      notaClasificacion = `TAS pico ${tasPico ?? "—"} mmHg (Δ ${deltaTas !== null ? (deltaTas >= 0 ? "+" : "") + deltaTas.toFixed(0) : "—"} mmHg vs. reposo)` +
+        (deltaTad !== null ? ` · ΔTAD ${deltaTad >= 0 ? "+" : ""}${deltaTad.toFixed(0)} mmHg` : "") + ".";
+    }
+    r.tensora = { tasPico, tadPico, deltaTas, deltaTad, clasificacion, notaClasificacion };
+  }
 
   // Advertencias de validez
   if (edad < EDAD_MIN_ESTUDIO || edad > EDAD_MAX_ESTUDIO) {
@@ -1447,6 +1502,14 @@ function calcularVO2() {
   } else {
     document.getElementById("valorFai").textContent = "—";
     document.getElementById("notaFai").textContent = "Seleccione la actividad física habitual (sección 2) para calcular el FAI.";
+  }
+
+  if (r.tensora) {
+    document.getElementById("valorRespuestaTensora").textContent = r.tensora.clasificacion;
+    document.getElementById("notaRespuestaTensora").textContent = r.tensora.notaClasificacion;
+  } else {
+    document.getElementById("valorRespuestaTensora").textContent = "—";
+    document.getElementById("notaRespuestaTensora").textContent = "Registre la TA de reposo y al menos un valor de TAS durante el ejercicio (estadios o fin de la prueba) para calcularla.";
   }
 
   const cont = document.getElementById("avisosResultado");
@@ -1920,6 +1983,7 @@ async function descargarReporte() {
     ["FC máxima registrada", r && r.fcMax !== null ? `${r.fcMax} lpm` + (r.fcMaxPct !== null ? ` (${r.fcMaxPct.toFixed(0)} % de la FC máx. calculada)` : "") : "-"],
     ["TAS máxima registrada", r && r.tasMax !== null ? `${r.tasMax} mmHg` : "-"],
     ["Caída de FC al min 1 de recuperación", r && r.recFc1 !== null ? `${r.recFc1} lpm` : "-"],
+    ["Respuesta tensora al ejercicio", r && r.tensora ? r.tensora.clasificacion : "No calculada (falta TA de reposo o TAS durante el ejercicio)"],
   ], y);
 
   const filasConDatos = leerRegistro().filter((f) => [f.fc, f.tas, f.tad, f.borg, f.obs].some((v) => v !== null));

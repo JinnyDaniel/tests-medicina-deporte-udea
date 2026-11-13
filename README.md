@@ -7,7 +7,7 @@ Página web con las proformas de tests de campo de Medicina del Deporte y la Act
 ## Tests incluidos
 
 **Test de caminata de 1 milla (Rockport Walk Test)**, siguiendo el artículo de Kline y cols. (1987) para la estimación del VO₂máx, y la fórmula de Tanaka, Monahan & Seals (2001) para la FC máxima estimada (208 − 0,7 × edad). 
-**Test de Bruce en cinta ergométrica (laboratorio)**, siguiendo el artículo de Bruce, Kusumi y Hosmer (1973, *Am Heart J* 85(4):546-62): protocolo multiestadio de 7 estadios de 3 minutos, estimación del VO₂máx por la duración total (ecuación 7, personas sanas: 6,70 − 2,82 × sexo + 0,056 × duración en segundos; sexo 1 = hombre, 2 = mujer), campo opcional de VO₂máx directo (ergoespirometría) y deterioro aeróbico funcional (FAI, ecuaciones 1 y 3 a 6). No incluye la ecuación 8 (hombres con enfermedad cardiovascular).
+**Test de Bruce en cinta ergométrica (laboratorio)**, siguiendo el artículo de Bruce, Kusumi y Hosmer (1973, *Am Heart J* 85(4):546-62): protocolo multiestadio de 7 estadios de 3 minutos, estimación del VO₂máx por la duración total (ecuación 7, personas sanas: 6,70 − 2,82 × sexo + 0,056 × duración en segundos; sexo 1 = hombre, 2 = mujer), campo opcional de VO₂máx directo (ergoespirometría), deterioro aeróbico funcional (FAI, ecuaciones 1 y 3 a 6) y un análisis simple de la respuesta tensora al ejercicio (TAS/TAD de reposo vs. estadios y fin de la prueba, según los criterios de terminación del ACSM: caída de TAS ≥10 mmHg pese al incremento de carga, o respuesta hipertensiva exagerada). No incluye la ecuación 8 (hombres con enfermedad cardiovascular).
 
 El formulario incluye:
 
