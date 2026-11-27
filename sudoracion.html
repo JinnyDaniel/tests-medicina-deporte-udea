@@ -278,7 +278,7 @@
         <ul class="checklist">
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Báscula de precisión (idealmente resolución ≥100 g), la misma para las dos pesadas.</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Toalla seca para retirar el sudor de la piel antes de la pesada posterior al ejercicio.</span></label></li>
-          <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Recipiente o botella graduada para medir el volumen de líquido que el participante beba durante la sesión.</span></label></li>
+          <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Recipiente o botella con el líquido para beber durante la sesión, para pesarlo completo antes de empezar y de nuevo al terminar (la misma báscula de la pesada corporal sirve para esto).</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Recipiente graduado para medir la orina, si el participante orina durante la sesión (opcional, mejora la precisión).</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Cronómetro (disponible en esta página) para registrar la duración real del entrenamiento.</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Este formulario a mano (computador, tablet o celular) para diligenciar y descargar los PDF.</span></label></li>
@@ -290,7 +290,7 @@
         <ul class="checklist">
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Orinar antes de la primera pesada (vejiga vacía).</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Pesarse con la menor cantidad de ropa posible, o con ropa seca y liviana equivalente en ambas pesadas.</span></label></li>
-          <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Avisar cada vez que beba líquido durante el entrenamiento, para sumar el volumen total al final.</span></label></li>
+          <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Beber únicamente del recipiente que se pesó antes de empezar (si necesita rellenarlo, avisar para sumar ese peso adicional).</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Avisar si necesita orinar durante la sesión, para medir ese volumen.</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Realizar su sesión de entrenamiento habitual: esta prueba no modifica el entrenamiento, solo lo acompaña.</span></label></li>
         </ul>
@@ -399,7 +399,8 @@
       <div><label>Peso después del ejercicio (kg) <button type="button" class="info-btn" data-tip="pesopost" aria-label="Definición">?</button></label><input type="number" step="0.1" id="pesoPost" min="20" max="250"></div>
     </div>
     <div class="fila">
-      <div><label>Líquido ingerido durante el ejercicio (mL)</label><input type="number" id="liquidoIngerido" min="0" max="5000" placeholder="0"></div>
+      <div><label>Peso del recipiente de líquido, antes (g) <button type="button" class="info-btn" data-tip="recipiente" aria-label="Definición">?</button></label><input type="number" step="1" id="pesoRecipienteAntes" min="0" max="5000" placeholder="0"></div>
+      <div><label>Peso del recipiente de líquido, después (g)</label><input type="number" step="1" id="pesoRecipienteDespues" min="0" max="5000" placeholder="0"></div>
       <div><label>Orina durante el ejercicio (mL) — opcional</label><input type="number" id="orina" min="0" max="2000" placeholder="0"></div>
     </div>
     <div class="fila">
@@ -409,9 +410,10 @@
 
     <div class="formula-box">
       <p class="formula-titulo">Método utilizado (cambio de peso corporal) — Sawka y cols. (2007)¹</p>
+      <p class="formula-tex">Líquido ingerido (L) <span class="op">=</span> [Peso recipiente antes (g) <span class="op">−</span> Peso recipiente después (g)] <span class="op">÷</span> 1000</p>
       <p class="formula-tex">Pérdida de sudor (L) <span class="op">=</span> Peso pre (kg) <span class="op">−</span> Peso post (kg) <span class="op">+</span> Líquido ingerido (L) <span class="op">−</span> Orina (L)</p>
       <p class="formula-tex">Tasa de sudoración (L·h<sup>-1</sup>) <span class="op">=</span> Pérdida de sudor (L) <span class="op">÷</span> Duración del ejercicio (h)</p>
-      <p class="nota-metodo" style="margin-top:8px;">Se asume 1 kg de peso corporal perdido ≈ 1 L de agua³. El % de pérdida de peso corporal (usado para clasificar el grado de deshidratación) se calcula sobre el cambio neto de peso, sin corregir por el líquido ingerido ni la orina, que es el indicador que usa el ACSM¹ para el riesgo durante el ejercicio.</p>
+      <p class="nota-metodo" style="margin-top:8px;">Se asume que 1 g de líquido del recipiente y 1 kg de peso corporal perdido equivalen, cada uno, a ≈1 mL/1 L de agua (densidad ≈1 g/mL)³,⁴. El % de pérdida de peso corporal (usado para clasificar el grado de deshidratación) se calcula sobre el cambio neto de peso, sin corregir por el líquido ingerido ni la orina, que es el indicador que usa el ACSM¹ para el riesgo durante el ejercicio.</p>
     </div>
 
     <button type="button" style="margin-top:0;" onclick="calcularSudor()">Calcular tasa de sudoración</button>
@@ -452,7 +454,8 @@
     <div class="cita">
       ¹ Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. Med Sci Sports Exerc. 2007;39(2):377-390. doi:10.1249/mss.0b013e31802ca597.<br>
       ² Shirreffs SM, Taylor AJ, Leiper JB, Maughan RJ. Post-exercise rehydration in man: effects of volume consumed and drink sodium content. Med Sci Sports Exerc. 1996;28(10):1260-1271. doi:10.1097/00005768-199610000-00009.<br>
-      ³ Baker LB. Sweating Rate and Sweat Sodium Concentration in Athletes: A Review of Methodology and Intra/Interindividual Variability. Sports Med. 2017;47(Suppl 1):111-128. (Confirma el cambio de peso corporal como el método más simple y preciso para estimar la tasa de sudoración de cuerpo entero.)
+      ³ Baker LB. Sweating Rate and Sweat Sodium Concentration in Athletes: A Review of Methodology and Intra/Interindividual Variability. Sports Med. 2017;47(Suppl 1):111-128. (Confirma el cambio de peso corporal como el método más simple y preciso para estimar la tasa de sudoración de cuerpo entero.)<br>
+      ⁴ Baker LB, Alfred S, Lee KA, Bonsignore JL, Osterberg KL, Shepherd B, De Chavez PJD, Bentkovski K. Accuracy of a smart bottle in measuring fluid intake by American football players during pre-season training. Sci Rep. 2023;13(1):11383. doi:10.1038/s41598-023-38613-9. (El peso del recipiente antes y después, convertido a volumen por la densidad del líquido, es el método de referencia gravimétrico usado en este estudio para cuantificar la ingesta de líquidos durante el ejercicio.)
     </div>
   </section>
 </main>
@@ -486,14 +489,16 @@
   <p class="subt">Tasa de sudoración e hidratación</p>
   <ul class="protocolo-lista" id="protocoloLista">
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>1. Explicar la prueba y firmar el consentimiento informado.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>2. El participante orina (vejiga vacía) y se pesa con ropa mínima o seca (peso pre).</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>3. Iniciar el cronómetro al comenzar el entrenamiento.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>4. Durante la sesión: registrar cada volumen de líquido ingerido y, si aplica, de orina.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>5. Al terminar: detener el cronómetro y registrar la duración total.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>6. Secar el sudor de la piel con la toalla y pesar nuevamente, con la misma ropa que en la pesada pre (peso post).</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>7. Calcular la tasa de sudoración y revisar las recomendaciones de hidratación.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>8. Evaluación posterior: indagar síntomas antes del alta.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>9. Descargar y archivar los PDF.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>2. Pesar el recipiente de líquido lleno, antes de empezar (peso del recipiente, antes).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>3. El participante orina (vejiga vacía) y se pesa con ropa mínima o seca (peso pre).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>4. Iniciar el cronómetro al comenzar el entrenamiento.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>5. Durante la sesión: si aplica, registrar el volumen de orina.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>6. Al terminar: detener el cronómetro y registrar la duración total.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>7. Secar el sudor de la piel con la toalla y pesar nuevamente, con la misma ropa que en la pesada pre (peso post).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>8. Pesar el recipiente de líquido restante (peso del recipiente, después).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>9. Calcular la tasa de sudoración y revisar las recomendaciones de hidratación.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>10. Evaluación posterior: indagar síntomas antes del alta.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>11. Descargar y archivar los PDF.</span></label></li>
   </ul>
 </div>
 
@@ -550,6 +555,7 @@ const DEFINICIONES_CAMPO = {
   ambiente: "El calor y la humedad aumentan la tasa de sudoración y el riesgo de deshidratación³, pero no entran en la fórmula: se registran solo como contexto para interpretar el resultado y comparar sesiones distintas.",
   pesopre: "Idealmente con la vejiga vacía y la menor cantidad de ropa posible (o ropa seca y liviana equivalente a la de la pesada posterior), en la misma báscula que se usará después.",
   pesopost: "Con el sudor de la piel secado con una toalla (no retirar el sudor subestima la pérdida) y, si es posible, con la misma ropa —ya seca— que en la pesada previa.",
+  recipiente: "El volumen de líquido ingerido se calcula pesando el recipiente completo antes de la sesión y lo que queda al terminar: la diferencia en gramos equivale aproximadamente al volumen bebido en mL (densidad del agua ≈1 g/mL). Es el método gravimétrico de referencia para cuantificar la ingesta de líquidos durante el ejercicio⁴. Si el participante rellena el recipiente durante la sesión, sume ese peso adicional al peso registrado como 'antes'.",
   pctpeso: "Porcentaje del peso corporal perdido entre antes y después del ejercicio, sin corregir por el líquido ingerido ni la orina: es el indicador que usa el ACSM¹ para el riesgo de deshidratación durante el ejercicio. El ACSM¹ fija el 2 % como el umbral a partir del cual el déficit de agua puede deteriorar el rendimiento y la termorregulación. No existe un punto de corte único de 'deshidratación significativa': aquí se usa >3 % como una referencia orientadora, no un valor validado por un estudio específico, para señalar un déficit claramente mayor.",
   recomendacion: "El volumen por hora sugerido para la próxima sesión se estima igual a la tasa de sudoración medida en ESTA sesión, ajustándolo siempre a lo que tolere el estómago; el ACSM¹ recomienda beber lo suficiente para no perder más del 2 % del peso corporal, sin sobrepasar la tolerancia gastrointestinal individual. La rehidratación posterior a esta sesión usa la relación de 150 % del peso perdido que describieron Shirreffs y cols.² (1996): reponer solo el volumen exacto perdido no basta, porque buena parte se excreta de nuevo como orina si la bebida no contiene suficiente sodio.",
 };
@@ -840,7 +846,8 @@ const RANGOS_RAZONABLES = {
   edad: { min: 5, max: 100, etiqueta: "La edad" },
   pesoPre: { min: 20, max: 250, etiqueta: "El peso antes del ejercicio" },
   pesoPost: { min: 20, max: 250, etiqueta: "El peso después del ejercicio" },
-  liquidoIngerido: { min: 0, max: 5000, etiqueta: "El líquido ingerido" },
+  pesoRecipienteAntes: { min: 0, max: 5000, etiqueta: "El peso del recipiente de líquido, antes" },
+  pesoRecipienteDespues: { min: 0, max: 5000, etiqueta: "El peso del recipiente de líquido, después" },
   orina: { min: 0, max: 2000, etiqueta: "La orina durante el ejercicio" },
   temperatura: { min: -10, max: 55, etiqueta: "La temperatura ambiente" },
   humedad: { min: 0, max: 100, etiqueta: "La humedad relativa" },
@@ -908,7 +915,8 @@ const FACTOR_REHIDRATACION_POST = 1.5;         // 150 % del déficit neto de pes
 function obtenerResultadosSudor() {
   const pesoPre = parseFloat(document.getElementById("pesoPre").value);
   const pesoPost = parseFloat(document.getElementById("pesoPost").value);
-  const liqMl = parseFloat(document.getElementById("liquidoIngerido").value);
+  const pesoRecipienteAntes = parseFloat(document.getElementById("pesoRecipienteAntes").value);
+  const pesoRecipienteDespues = parseFloat(document.getElementById("pesoRecipienteDespues").value);
   const orinaMl = parseFloat(document.getElementById("orina").value);
   const durMin = parseFloat(document.getElementById("durMin").value) || 0;
   const durSeg = parseFloat(document.getElementById("durSeg").value) || 0;
@@ -916,14 +924,18 @@ function obtenerResultadosSudor() {
 
   if (![pesoPre, pesoPost].every(isFinite) || durHoras <= 0) return null;
 
-  const liqL = isFinite(liqMl) ? liqMl / 1000 : 0;
+  // Líquido ingerido por diferencia de peso del recipiente (g ≈ mL, densidad del agua ≈1 g/mL)⁴.
+  const hayRecipiente = isFinite(pesoRecipienteAntes) && isFinite(pesoRecipienteDespues);
+  const liquidoG = hayRecipiente ? (pesoRecipienteAntes - pesoRecipienteDespues) : 0;
+  const recipienteInconsistente = hayRecipiente && liquidoG < 0;
+  const liqL = Math.max(0, liquidoG) / 1000;
   const orinaL = isFinite(orinaMl) ? orinaMl / 1000 : 0;
   const perdidaNetaKg = pesoPre - pesoPost; // cambio de peso sin corregir: el déficit real del organismo
   const perdidaSudorL = perdidaNetaKg + liqL - orinaL; // corregida por ingesta y diuresis: el sudor realmente producido
   const tasaSudorLh = perdidaSudorL / durHoras;
   const pctPeso = (perdidaNetaKg / pesoPre) * 100;
 
-  return { pesoPre, pesoPost, liqL, orinaL, durMin, durSeg, durHoras, perdidaNetaKg, perdidaSudorL, tasaSudorLh, pctPeso };
+  return { pesoPre, pesoPost, pesoRecipienteAntes, pesoRecipienteDespues, liquidoG, recipienteInconsistente, liqL, orinaL, durMin, durSeg, durHoras, perdidaNetaKg, perdidaSudorL, tasaSudorLh, pctPeso };
 }
 
 function calcularSudor() {
@@ -973,6 +985,9 @@ function calcularSudor() {
   }
   if (r.perdidaSudorL < 0) {
     avisos.push("El líquido ingerido (menos la orina) superó la pérdida de peso registrada: revise los datos, ya que una tasa de sudoración negativa no es fisiológicamente esperable salvo una sobrehidratación importante.");
+  }
+  if (r.recipienteInconsistente) {
+    avisos.push(`El peso del recipiente después (${r.pesoRecipienteDespues} g) fue mayor que antes (${r.pesoRecipienteAntes} g): revise si se rellenó el recipiente durante la sesión sin sumar ese peso. Mientras tanto, se asumió 0 mL de líquido ingerido.`);
   }
   const cont = document.getElementById("avisosResultado");
   cont.innerHTML = "";
@@ -1287,7 +1302,9 @@ async function descargarReporte() {
   y = camposListaD(doc, [
     ["Peso antes del ejercicio", `${val("pesoPre")} kg`],
     ["Peso después del ejercicio", `${val("pesoPost")} kg`],
-    ["Líquido ingerido", `${document.getElementById("liquidoIngerido").value || "0"} mL`],
+    ["Peso del recipiente de líquido, antes", `${document.getElementById("pesoRecipienteAntes").value || "-"} g`],
+    ["Peso del recipiente de líquido, después", `${document.getElementById("pesoRecipienteDespues").value || "-"} g`],
+    ["Líquido ingerido (calculado)", r ? `${Math.round(r.liqL * 1000)} mL` : "-"],
     ["Orina durante el ejercicio", `${document.getElementById("orina").value || "0"} mL`],
     ["Duración del ejercicio", `${document.getElementById("durMin").value || "0"} min ${document.getElementById("durSeg").value || "0"} seg`],
   ], y);
@@ -1348,7 +1365,8 @@ async function descargarReporte() {
 
   doc.setFontSize(6.4); doc.setTextColor(...PDF_GRIS);
   y = escribirParrafo(doc, "Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. Med Sci Sports Exerc. 2007;39(2):377-390.", MX2, y, AU2, 3.2) + 1.5;
-  y = escribirParrafo(doc, "Shirreffs SM, Taylor AJ, Leiper JB, Maughan RJ. Post-exercise rehydration in man: effects of volume consumed and drink sodium content. Med Sci Sports Exerc. 1996;28(10):1260-1271.", MX2, y, AU2, 3.2) + 6;
+  y = escribirParrafo(doc, "Shirreffs SM, Taylor AJ, Leiper JB, Maughan RJ. Post-exercise rehydration in man: effects of volume consumed and drink sodium content. Med Sci Sports Exerc. 1996;28(10):1260-1271.", MX2, y, AU2, 3.2) + 1.5;
+  y = escribirParrafo(doc, "Baker LB, Alfred S, Lee KA, Bonsignore JL, Osterberg KL, Shepherd B, De Chavez PJD, Bentkovski K. Accuracy of a smart bottle in measuring fluid intake by American football players during pre-season training. Sci Rep. 2023;13(1):11383.", MX2, y, AU2, 3.2) + 6;
   doc.setTextColor(0, 0, 0);
 
   // Firma del examinador, al final del reporte (solo si se cargó).
