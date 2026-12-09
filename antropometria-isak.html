@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proforma antropométrica ISAK 1 — perfil restringido</title>
+<link rel="icon" href="favicon.ico">
+<link rel="icon" type="image/png" sizes="180x180" href="favicon.png">
+<script src="jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --teal:#0e6e76;
+    --azul-oscuro:#002d4f;
+    --gris-fondo:#f5f6f5;
+    --gris-borde:#dcdfdc;
+    --texto:#1c1f1e;
+    --amarillo:#fbf4d8;
+    --amarillo-borde:#e4d78e;
+    --rojo:#fbe2e0;
+    --rojo-borde:#e3a09b;
+    --verde:#e3f4e6;
+    --verde-borde:#a9d6b1;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; padding:0; font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:var(--gris-fondo); color:var(--texto); }
+  header{ background:#fff; border-bottom:4px solid var(--teal); padding:20px 24px; display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  header img.logo-personal{ height:72px; }
+  header .titulos{ flex:1; min-width:220px; }
+  header .titulos h1{ margin:0; font-size:1rem; color:var(--azul-oscuro); }
+  header .titulos p{ margin:2px 0 0; font-size:0.82rem; color:#555; }
+  .header-contacto{ display:flex; gap:16px; flex-wrap:wrap; margin-top:8px; }
+  .header-contacto a{ display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; color:var(--azul-oscuro); text-decoration:none; font-weight:500; }
+  .header-contacto a:hover{ text-decoration:underline; }
+  .header-contacto svg{ width:13px; height:13px; fill:var(--teal); flex-shrink:0; }
+  a.volver{ font-size:0.85rem; color:var(--azul-oscuro); text-decoration:none; }
+  main{ max-width:900px; margin:0 auto; padding:24px 16px 70px; }
+  .titulo-pagina{ text-align:center; margin-bottom:6px; color:var(--azul-oscuro); }
+  .subtitulo-pagina{ text-align:center; color:#555; margin-top:0; margin-bottom:18px; font-style:italic; }
+
+  /* Barra de estado: paciente activo + guardado + sincronización */
+  .barra-estado{
+    position:sticky; top:0; z-index:50; background:#fff; border:1px solid var(--gris-borde); border-radius:10px;
+    padding:10px 14px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center;
+    box-shadow:0 2px 8px rgba(0,0,0,0.05);
+  }
+  .barra-estado .activo{ flex:1; min-width:200px; font-size:0.88rem; }
+  .barra-estado .activo b{ color:var(--azul-oscuro); }
+  .barra-estado .activo small{ color:#666; display:block; font-size:0.76rem; }
+  .estado-guardado{ font-size:0.76rem; color:#4c7a56; }
+  .estado-guardado.pendiente{ color:#8a7c3f; }
+  .btn-sync{ display:inline-flex; align-items:center; gap:6px; }
+  .btn-sync .contador{ background:#fff; color:var(--teal); border-radius:20px; padding:0 7px; font-size:0.74rem; font-weight:700; }
+
+  /* Pestañas */
+  .tabs{ display:flex; gap:4px; overflow-x:auto; border-bottom:2px solid var(--teal); margin-bottom:0; scrollbar-width:thin; }
+  .tab{
+    background:#e7ecea; color:var(--azul-oscuro); border:none; border-radius:8px 8px 0 0; padding:10px 10px;
+    font-size:0.84rem; flex:1 0 auto; justify-content:center; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px;
+  }
+  .tab:hover{ background:#dbe6e4; }
+  .tab.activa{ background:var(--teal); color:#fff; }
+  .tab .pill{ font-size:0.68rem; font-weight:700; border-radius:20px; padding:1px 7px; background:#fff; color:#888; }
+  .tab .pill.completo{ color:#2e7d3b; }
+  .tab .pill.alerta{ color:#b3261e; }
+  .panel{ display:none; background:#fff; border:1px solid var(--gris-borde); border-top:none; border-radius:0 0 10px 10px; padding:20px 22px; }
+  .panel.activo{ display:block; }
+  .panel h2{ margin-top:0; font-size:1.05rem; color:#fff; background:var(--teal); padding:8px 14px; border-radius:6px; display:inline-block; }
+  .panel h3{ color:var(--azul-oscuro); font-size:0.98rem; margin:22px 0 8px; }
+  .nav-panel{ display:flex; justify-content:space-between; margin-top:20px; gap:10px; }
+
+  label{ display:block; font-size:0.86rem; font-weight:600; margin:10px 0 4px; }
+  input[type=text], input[type=date], input[type=number], input[type=url], input[type=password], select, textarea{
+    width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:6px; font-size:0.92rem; font-family:inherit; background:#fff;
+  }
+  textarea{ resize:vertical; }
+  .fila{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:4px 14px; }
+  button, .btn{ background:var(--teal); color:#fff; border:none; padding:9px 15px; border-radius:6px; font-size:0.88rem; cursor:pointer; font-family:inherit; }
+  button:hover{ filter:brightness(1.08); }
+  button.secundario{ background:#7d8380; }
+  button.claro{ background:#e9f6f6; color:var(--azul-oscuro); border:1px solid #bfe0de; }
+  button.peligro{ background:#b3261e; }
+  button.mini{ padding:5px 10px; font-size:0.78rem; }
+  button:disabled{ background:#b7bab6; cursor:not-allowed; }
+
+  /* Tablas de medidas */
+  table.medidas{ width:100%; border-collapse:collapse; font-size:0.88rem; }
+  table.medidas th{ text-align:left; font-size:0.74rem; color:#666; font-weight:600; padding:6px 6px; border-bottom:1px solid var(--gris-borde); white-space:nowrap; }
+  table.medidas td{ padding:6px 6px; border-bottom:1px solid #eef0ee; vertical-align:middle; }
+  table.medidas td.nom{ font-weight:600; color:var(--azul-oscuro); min-width:150px; }
+  table.medidas td.nom small{ display:block; font-weight:400; color:#888; font-size:0.72rem; }
+  table.medidas input{ width:100%; min-width:62px; max-width:96px; padding:7px 8px; text-align:center; font-variant-numeric:tabular-nums; }
+  table.medidas input.fuera{ border-color:var(--rojo-borde); background:var(--rojo); }
+  table.medidas td.final{ font-weight:700; color:var(--azul-oscuro); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  table.medidas td.t3 .na{ color:#bbb; font-size:0.8rem; }
+  .badge{ display:inline-block; font-size:0.7rem; font-weight:700; padding:2px 8px; border-radius:20px; white-space:nowrap; }
+  .badge.ok{ background:var(--verde); color:#2e7d3b; }
+  .badge.alerta{ background:var(--rojo); color:#b3261e; }
+  .badge.pend{ background:var(--amarillo); color:#8a7c3f; }
+  .badge.gris{ background:#eee; color:#777; }
+  button.info{ background:none; color:var(--teal); border:1px solid #bfe0de; border-radius:50%; width:20px; height:20px; padding:0; font-size:0.72rem; font-weight:700; line-height:18px; margin-left:4px; }
+  tr.fila-info td{ background:#f3faf9; font-size:0.8rem; color:#334; line-height:1.45; padding:8px 10px; }
+  tr.fila-info{ display:none; }
+  tr.fila-info.abierta{ display:table-row; }
+  .ayuda{ font-size:0.8rem; color:#555; background:#f3faf9; border:1px solid #cfe9e7; border-left:4px solid var(--teal); border-radius:6px; padding:10px 12px; margin:12px 0; line-height:1.5; }
+  .aviso{ background:var(--amarillo); border:1px solid var(--amarillo-borde); border-radius:8px; padding:9px 12px; font-size:0.8rem; margin-top:10px; line-height:1.45; }
+  .nota-metodo{ font-size:0.76rem; color:#666; margin-top:6px; line-height:1.45; }
+  .cita{ font-size:0.74rem; color:#777; border-top:1px solid #eee; padding-top:10px; margin-top:18px; line-height:1.5; }
+
+  /* Pacientes */
+  .buscador{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .buscador input{ flex:1; min-width:200px; }
+  .lista-pacientes{ margin-top:10px; max-height:280px; overflow-y:auto; border:1px solid var(--gris-borde); border-radius:8px; }
+  .lista-pacientes .item{ padding:9px 12px; border-bottom:1px solid #eef0ee; cursor:pointer; display:flex; justify-content:space-between; gap:10px; align-items:center; font-size:0.88rem; }
+  .lista-pacientes .item:hover{ background:#f3faf9; }
+  .lista-pacientes .item.sel{ background:#e2f2f1; }
+  .lista-pacientes .item small{ color:#777; }
+  .lista-pacientes .vacio{ padding:14px; color:#888; font-size:0.85rem; text-align:center; }
+  .evals{ margin-top:12px; }
+  .evals .ev{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; padding:8px 10px; border:1px solid var(--gris-borde); border-radius:8px; margin-bottom:6px; font-size:0.86rem; }
+  .evals .ev.actual{ border-color:var(--teal); background:#f3faf9; }
+  .evals .ev .info-ev{ flex:1; min-width:180px; }
+
+  /* Resultados */
+  .tarjetas{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .tarjeta{ background:#e9f6f6; border:1px solid #bfe0de; border-radius:8px; padding:10px 12px; }
+  .tarjeta .et{ font-size:0.7rem; color:#555; letter-spacing:0.02em; }
+  .tarjeta .v{ font-size:1.35rem; font-weight:700; color:var(--azul-oscuro); font-variant-numeric:tabular-nums; }
+  .tarjeta .v small{ font-size:0.78rem; font-weight:400; color:#555; }
+  .tarjeta .n{ font-size:0.7rem; color:#666; }
+  table.res{ width:100%; border-collapse:collapse; font-size:0.85rem; margin-top:6px; }
+  table.res th{ text-align:left; font-size:0.72rem; color:#666; padding:6px; border-bottom:1px solid var(--gris-borde); }
+  table.res td{ padding:6px; border-bottom:1px solid #eef0ee; font-variant-numeric:tabular-nums; }
+  table.res td.num{ text-align:right; }
+  table.res tr.sel td{ background:#f3faf9; font-weight:600; }
+  .somato-wrap{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+  canvas#somatocarta{ width:100%; max-width:420px; border:1px solid var(--gris-borde); border-radius:8px; background:#fff; }
+  .scroll-x{ overflow-x:auto; }
+  .zbar{ position:relative; height:12px; background:#f1f3f2; border-radius:3px; min-width:160px; }
+  .zbar .eje{ position:absolute; left:50%; top:-2px; bottom:-2px; width:1px; background:#9aa3a0; }
+  .zbar .b{ position:absolute; top:2px; height:8px; border-radius:2px; }
+
+  /* Informe */
+  .informe-vista{ border:1px solid var(--gris-borde); border-radius:8px; padding:18px 20px; background:#fcfdfc; font-size:0.86rem; }
+  .informe-vista h4{ margin:16px 0 6px; color:#fff; background:var(--azul-oscuro); padding:4px 10px; border-radius:4px; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.03em; }
+  .informe-vista h4:first-child{ margin-top:0; }
+  .informe-vista .kv{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:2px 18px; }
+  .informe-vista .kv div{ padding:2px 0; }
+  canvas#firmaEvaluador{ border:1px dashed #999; border-radius:8px; width:100%; height:130px; touch-action:none; background:#fff; }
+
+  /* Modal de configuración */
+  .modal-fondo{ position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:2000; display:none; align-items:center; justify-content:center; padding:16px; }
+  .modal-fondo.abierto{ display:flex; }
+  .modal{ background:#fff; border-radius:12px; max-width:620px; width:100%; max-height:90vh; overflow-y:auto; padding:22px 24px; position:relative; }
+  .modal h3{ margin-top:0; color:var(--azul-oscuro); }
+  .modal .cerrar{ position:absolute; top:10px; right:14px; background:none; border:none; font-size:1.6rem; color:#888; padding:0; }
+  .modal ol{ font-size:0.85rem; line-height:1.55; padding-left:20px; }
+  .modal code{ background:#f1f3f2; padding:1px 5px; border-radius:4px; font-size:0.82rem; }
+  .toast{ position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--azul-oscuro); color:#fff; padding:10px 18px; border-radius:30px; font-size:0.86rem; z-index:3000; display:none; box-shadow:0 4px 14px rgba(0,0,0,0.25); max-width:90vw; text-align:center; }
+  .toast.error{ background:#b3261e; }
+
+  footer{ text-align:center; font-size:0.78rem; color:#777; padding:26px 20px 20px; max-width:900px; margin:12px auto 0; }
+  .footer-contacto{ display:flex; justify-content:center; align-items:center; gap:22px; flex-wrap:wrap; margin-bottom:12px; }
+  .footer-contacto a{ display:inline-flex; align-items:center; gap:6px; color:var(--azul-oscuro); text-decoration:none; font-size:0.85rem; font-weight:600; }
+  .footer-contacto svg{ width:16px; height:16px; fill:var(--teal); flex-shrink:0; }
+  .footer-linea{ margin:4px 0; }
+  .footer-licencia{ margin:6px 0 0; font-size:0.72rem; color:#999; }
+  .footer-licencia a{ color:#999; }
+
+  @media (max-width:640px){
+    .panel{ padding:16px 12px; }
+    .somato-wrap{ grid-template-columns:1fr; }
+    table.medidas td.nom{ min-width:110px; }
+    table.medidas input{ min-width:54px; }
+    header img.logo-personal{ height:56px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo-personal" src="logo-header.png" alt="Daniel Salcedo — Medicina del Deporte y la Actividad Física" onerror="this.style.display='none'">
+  <div class="titulos">
+    <h1>Medicina del Deporte y la Actividad Física</h1>
+    <p>Universidad de Antioquia</p>
+    <div class="header-contacto">
+      <a href="https://www.instagram.com/daniel.sportsmed" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.717 0 3.056.01 4.122.06 1.065.05 1.79.217 2.428.465.66.256 1.216.598 1.772 1.153a4.908 4.908 0 0 1 1.153 1.772c.247.637.415 1.363.465 2.428.047 1.066.06 1.405.06 4.122 0 2.717-.01 3.056-.06 4.122-.05 1.065-.218 1.79-.465 2.428a4.883 4.883 0 0 1-1.153 1.772 4.915 4.915 0 0 1-1.772 1.153c-.637.247-1.363.415-2.428.465-1.066.047-1.405.06-4.122.06-2.717 0-3.056-.01-4.122-.06-1.065-.05-1.79-.218-2.428-.465a4.89 4.89 0 0 1-1.772-1.153 4.904 4.904 0 0 1-1.153-1.772c-.248-.637-.415-1.363-.465-2.428C2.013 15.056 2 14.717 2 12c0-2.717.01-3.056.06-4.122.05-1.066.217-1.79.465-2.428a4.88 4.88 0 0 1 1.153-1.772A4.897 4.897 0 0 1 5.45 2.525c.638-.248 1.362-.415 2.428-.465C8.944 2.013 9.283 2 12 2zm0 1.802c-2.67 0-2.987.01-4.04.059-.976.045-1.505.207-1.858.344-.466.181-.8.398-1.15.748-.35.35-.566.683-.747 1.15-.137.352-.3.881-.344 1.857-.048 1.053-.059 1.37-.059 4.04 0 2.67.01 2.987.059 4.04.045.976.207 1.505.344 1.858.181.466.397.8.747 1.15.35.35.684.566 1.15.747.353.137.882.3 1.858.344 1.053.049 1.37.06 4.04.06 2.67 0 2.987-.011 4.04-.06.976-.045 1.505-.207 1.858-.344.466-.181.8-.398 1.15-.748.35-.35.566-.683.747-1.15.137-.352.3-.881.344-1.857.048-1.053.059-1.37.059-4.04 0-2.67-.01-2.987-.059-4.04-.045-.976-.207-1.505-.344-1.858a3.098 3.098 0 0 0-.747-1.15 3.11 3.11 0 0 0-1.15-.747c-.353-.137-.882-.3-1.858-.344-1.053-.048-1.37-.059-4.04-.059zM12 7.135A4.865 4.865 0 1 1 12 16.865 4.865 4.865 0 0 1 12 7.135zm0 1.802a3.063 3.063 0 1 0 0 6.126 3.063 3.063 0 0 0 0-6.126zm5.338-1.505a1.137 1.137 0 1 1-2.274 0 1.137 1.137 0 0 1 2.274 0z"/></svg>
+        @daniel.sportsmed
+      </a>
+      <a href="mailto:dr.danielsalcedop@gmail.com">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2V4zm2 2.24V18h16V6.24l-7.4 6.47a1 1 0 0 1-1.2 0L4 6.24zm.86-.24L12 12.5 19.14 6H4.86z"/></svg>
+        dr.danielsalcedop@gmail.com
+      </a>
+      <a href="tel:+573057320846">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.58 1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+        +57 305 732 0846
+      </a>
+    </div>
+  </div>
+  <a class="volver" href="index.html">&larr; Volver al catálogo</a>
+</header>
+
+<main>
+  <h1 class="titulo-pagina">Proforma antropométrica ISAK nivel 1</h1>
+  <p class="subtitulo-pagina">Perfil restringido — Normas Internacionales para la Valoración Antropométrica (ISAK)</p>
+
+  <div class="barra-estado">
+    <div class="activo" id="barraActivo"><b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Paciente».</small></div>
+    <span class="estado-guardado" id="estadoGuardado"></span>
+    <button class="btn-sync" id="btnSync" onclick="sincronizar()" title="Sube los cambios a tu Google Sheet y trae lo que haya allí">
+      ⟳ Sincronizar <span class="contador" id="contadorPend">0</span>
+    </button>
+    <button class="claro mini" onclick="abrirConfig()" title="Configurar Google Sheets y copias de seguridad">⚙</button>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab activa" data-tab="paciente">1. Paciente</button>
+    <button class="tab" data-tab="basicas">2. Básicas <span class="pill" id="pill-basicas">0/4</span></button>
+    <button class="tab" data-tab="pliegues">3. Pliegues <span class="pill" id="pill-pliegues">0/8</span></button>
+    <button class="tab" data-tab="perimetros">4. Perímetros <span class="pill" id="pill-perimetros">0/5</span></button>
+    <button class="tab" data-tab="diametros">5. Diámetros <span class="pill" id="pill-diametros">0/3</span></button>
+    <button class="tab" data-tab="resultados">6. Resultados</button>
+    <button class="tab" data-tab="informe">7. Informe</button>
+  </nav>
+
+  <!-- ===================== 1. PACIENTE ===================== -->
+  <section class="panel activo" id="panel-paciente">
+    <h2>Paciente y evaluación</h2>
+
+    <h3>Buscar un paciente ya evaluado</h3>
+    <div class="buscador">
+      <input type="text" id="buscar" placeholder="Nombre o documento…" oninput="renderListaPacientes()">
+      <button onclick="nuevoPaciente()">+ Nuevo paciente</button>
+    </div>
+    <div class="lista-pacientes" id="listaPacientes"></div>
+
+    <div id="bloquePaciente" style="display:none;">
+      <h3>Datos del paciente</h3>
+      <div class="fila">
+        <div><label for="p_nombre">Nombre completo</label><input type="text" id="p_nombre" data-p="nombre"></div>
+        <div><label for="p_documento">Documento</label><input type="text" id="p_documento" data-p="documento"></div>
+        <div><label for="p_fechaNac">Fecha de nacimiento</label><input type="date" id="p_fechaNac" data-p="fechaNac"></div>
+        <div><label for="p_sexo">Sexo</label>
+          <select id="p_sexo" data-p="sexo"><option value="">—</option><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+      </div>
+      <div class="fila">
+        <div><label for="p_deporte">Deporte</label><input type="text" id="p_deporte" data-p="deporte"></div>
+        <div><label for="p_modalidad">Modalidad / posición</label><input type="text" id="p_modalidad" data-p="modalidad"></div>
+        <div><label for="p_nivel">Nivel competitivo</label>
+          <select id="p_nivel" data-p="nivel"><option value="">—</option><option>Recreativo</option><option>Aficionado</option><option>Universitario</option><option>Regional / departamental</option><option>Nacional</option><option>Internacional</option></select></div>
+        <div><label for="p_telefono">Teléfono</label><input type="text" id="p_telefono" data-p="telefono"></div>
+      </div>
+      <div class="fila">
+        <div><label for="p_afro">Ascendencia africana <small style="font-weight:400;color:#777">(solo ecuación de Evans)</small></label>
+          <select id="p_afro" data-p="afro"><option value="0">No</option><option value="1">Sí</option></select></div>
+        <div><label for="p_dominancia">Lateralidad</label>
+          <select id="p_dominancia" data-p="dominancia"><option value="">—</option><option>Diestro</option><option>Zurdo</option></select></div>
+      </div>
+
+      <h3>Evaluaciones de este paciente</h3>
+      <div class="evals" id="listaEvals"></div>
+      <button class="claro" onclick="nuevaEvaluacion()">+ Nueva evaluación</button>
+
+      <div id="bloqueEval" style="display:none;">
+        <h3>Datos de la evaluación actual</h3>
+        <div class="fila">
+          <div><label for="e_fecha">Fecha de la evaluación</label><input type="date" id="e_fecha" data-e="fecha"></div>
+          <div><label for="e_hora">Hora</label><input type="text" id="e_hora" data-e="hora" placeholder="Ej. 7:30 a.m."></div>
+          <div><label for="e_evaluador">Evaluador(a)</label><input type="text" id="e_evaluador" data-e="evaluador"></div>
+          <div><label for="e_rm">Registro médico / nivel ISAK</label><input type="text" id="e_rm" data-e="rm" placeholder="Ej. RM 1234567 · ISAK 1"></div>
+        </div>
+        <div class="fila">
+          <div><label for="e_lugar">Lugar</label><input type="text" id="e_lugar" data-e="lugar"></div>
+          <div><label for="e_fase">Momento de la temporada</label>
+            <select id="e_fase" data-e="fase"><option value="">—</option><option>Pretemporada</option><option>Competencia</option><option>Transición</option><option>Seguimiento clínico</option></select></div>
+          <div><label for="e_anotador">Anotador(a)</label><input type="text" id="e_anotador" data-e="anotador"></div>
+        </div>
+        <label for="e_notas">Observaciones (condiciones de la medición, ejercicio previo, hidratación, ciclo menstrual, etc.)</label>
+        <textarea id="e_notas" data-e="notas" rows="3"></textarea>
+        <div class="ayuda">Las medidas se guardan solas en este equipo a medida que escribes. Puedes cerrar la página y volver luego: busca al paciente, pulsa «Continuar» en la evaluación y sigue llenando. Pulsa <b>Sincronizar</b> para subir todo a tu Google Sheet y verlo desde otro equipo.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2–5. MEDIDAS ===================== -->
+  <section class="panel" id="panel-basicas">
+    <h2>Medidas básicas</h2>
+    <div class="ayuda" id="ayudaTomas"></div>
+    <div class="scroll-x"><table class="medidas" id="tabla-basicas"></table></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('paciente')">← Paciente</button><button onclick="irA('pliegues')">Pliegues →</button></div>
+  </section>
+
+  <section class="panel" id="panel-pliegues">
+    <h2>Pliegues cutáneos (mm)</h2>
+    <div class="ayuda">Lado derecho, sitios marcados previamente. Lectura a los 2 s de aplicar el plicómetro. Mide la serie completa de pliegues y luego repite la serie (no repitas el mismo pliegue seguido, para que el tejido se recupere de la compresión). Umbral para 3.ª toma: diferencia &gt; 5 %.</div>
+    <div class="scroll-x"><table class="medidas" id="tabla-pliegues"></table></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('basicas')">← Básicas</button><button onclick="irA('perimetros')">Perímetros →</button></div>
+  </section>
+
+  <section class="panel" id="panel-perimetros">
+    <h2>Perímetros (cm)</h2>
+    <div class="ayuda">Cinta metálica inextensible, técnica de manos cruzadas, perpendicular al eje del segmento y sin comprimir la piel. Umbral para 3.ª toma: diferencia &gt; 1 %.</div>
+    <div class="scroll-x"><table class="medidas" id="tabla-perimetros"></table></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('pliegues')">← Pliegues</button><button onclick="irA('diametros')">Diámetros →</button></div>
+  </section>
+
+  <section class="panel" id="panel-diametros">
+    <h2>Diámetros óseos (cm)</h2>
+    <div class="ayuda">Antropómetro o calibre de ramas cortas, presión firme sobre el hueso para reducir el tejido blando. Umbral para 3.ª toma: diferencia &gt; 1 %.</div>
+    <div class="scroll-x"><table class="medidas" id="tabla-diametros"></table></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('perimetros')">← Perímetros</button><button onclick="irA('resultados')">Resultados →</button></div>
+  </section>
+
+  <!-- ===================== 6. RESULTADOS ===================== -->
+  <section class="panel" id="panel-resultados">
+    <h2>Resultados</h2>
+    <div id="resultadosVacio" class="aviso" style="display:none;"></div>
+
+    <h3>Índices y sumatorias</h3>
+    <div class="tarjetas" id="tarjetas"></div>
+
+    <h3>Somatotipo antropométrico de Heath-Carter</h3>
+    <div class="somato-wrap">
+      <div>
+        <div class="tarjetas" id="somatoTarjetas"></div>
+        <p id="somatoCategoria" style="font-weight:700;color:var(--azul-oscuro);margin:12px 0 4px;"></p>
+        <p class="nota-metodo" id="somatoCoord"></p>
+        <p class="nota-metodo">Endomorfia con Σ3 pliegues (tríceps + subescapular + supraespinal) corregida por la talla (× 170,18 / talla). Mesomorfia con diámetros de húmero y fémur y perímetros de brazo contraído y pantorrilla corregidos por su pliegue (perímetro − pliegue/10, sin π, como en la ecuación original). Ectomorfia según el índice ponderal recíproco (talla / ∛masa). En la somatocarta, el punto azul es la evaluación actual y los grises las anteriores del paciente.</p>
+      </div>
+      <div><canvas id="somatocarta" width="840" height="760"></canvas></div>
+    </div>
+
+    <h3>Perímetros corregidos y proporciones</h3>
+    <div class="scroll-x"><table class="res" id="tablaProporciones"></table></div>
+
+    <h3>Proporcionalidad: puntuaciones Z del Phantom</h3>
+    <div class="scroll-x"><table class="res" id="tablaPhantom"></table></div>
+    <p class="nota-metodo">Z = [v · (170,18 / talla)<sup>d</sup> − P] / s, con d = 3 para la masa y d = 1 para longitudes, perímetros, diámetros y pliegues (Ross y Wilson, 1974). Z = 0 significa la misma proporción que el Phantom unisexo de referencia; un valor positivo indica una dimensión proporcionalmente mayor para su talla. Sirve para comparar proporciones entre personas de distinto tamaño o con el perfil de un deporte, no como norma de salud.</p>
+
+    <h3>Porcentaje de grasa (ecuaciones de predicción)</h3>
+    <div class="scroll-x"><table class="res" id="tablaGrasa"></table></div>
+    <p class="nota-metodo">Las ecuaciones de densidad se convierten a % de grasa con Siri (495/D − 450). Cada ecuación solo es válida en poblaciones parecidas a la de su muestra de origen, y en deportistas muy delgados el pliegue incluye una proporción alta de piel y tejido conectivo. Por eso la ISAK recomienda reportar y seguir la <b>sumatoria de pliegues</b> como variable principal, y usar el % de grasa solo como estimación. Usa la misma ecuación en todas las evaluaciones de un mismo paciente.</p>
+    <label for="ecuacionRef" style="max-width:420px;">Ecuación de referencia para el informe y el historial</label>
+    <select id="ecuacionRef" style="max-width:420px;" onchange="cambiarEcuacionRef()"></select>
+
+    <h3>Calidad de la medición (error técnico)</h3>
+    <div class="scroll-x"><table class="res" id="tablaCalidad"></table></div>
+    <p class="nota-metodo" id="notaCalidad"></p>
+
+    <h3>Historial del paciente</h3>
+    <div class="scroll-x"><table class="res" id="tablaHistorial"></table></div>
+    <p class="nota-metodo">Δ = cambio frente a la evaluación anterior. Un cambio en la Σ pliegues menor que el error técnico del evaluador no debe interpretarse como cambio real.</p>
+
+    <div class="cita">
+      Referencias: Esparza-Ros F, Vaquero-Cristóbal R, Marfell-Jones M. <i>Protocolo internacional para la valoración antropométrica — perfil restringido</i>. ISAK; 2019. ·
+      Carter JEL. <i>The Heath-Carter anthropometric somatotype: instruction manual</i>. 2002. ·
+      Durnin JVGA, Womersley J. <i>Br J Nutr</i> 1974;32:77-97. ·
+      Yuhasz MS, 1974; coeficientes de Carter (1982) para Σ6 pliegues. ·
+      Faulkner JA, 1968. ·
+      Withers RT y cols. <i>Eur J Appl Physiol</i> 1987;56:191-200. ·
+      Jackson AS, Pollock ML, Ward A. <i>Med Sci Sports Exerc</i> 1980;12:175-81. ·
+      Evans EM y cols. <i>Med Sci Sports Exerc</i> 2005;37:2006-11. ·
+      Siri WE, 1961. ·
+      Ross WD, Wilson NC. Phantom stratagem, 1974. ·
+      Rocha MSL, 1975 (masa ósea). ·
+      Alvero-Cruz JR y cols. Documento de consenso GREC-FEMEDE. <i>Arch Med Deporte</i> 2009;26(131):166-79. ·
+      Esparza F, 1993 (error técnico de medición).
+    </div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('diametros')">← Diámetros</button><button onclick="irA('informe')">Informe →</button></div>
+  </section>
+
+  <!-- ===================== 7. INFORME ===================== -->
+  <section class="panel" id="panel-informe">
+    <h2>Informe</h2>
+    <div class="informe-vista" id="informeVista"></div>
+
+    <h3>Firma del evaluador</h3>
+    <p class="nota-metodo" style="margin-top:0;">La firma se guarda solo en este equipo y se reutiliza en todos los informes. No se sube a Google Sheets.</p>
+    <canvas id="firmaEvaluador"></canvas>
+    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
+      <button class="secundario mini" onclick="limpiarFirma()">Borrar firma</button>
+      <button class="claro mini" onclick="guardarFirma()">Guardar firma en este equipo</button>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;">
+      <button onclick="descargarPDF()">Descargar informe (PDF)</button>
+      <button class="claro" onclick="descargarCSV()">Descargar datos de la evaluación (CSV)</button>
+    </div>
+    <p class="nota-metodo">El PDF se genera en tu navegador; el nombre del archivo incluye el nombre del paciente y la fecha.</p>
+    <div class="nav-panel"><button class="secundario" onclick="irA('resultados')">← Resultados</button><span></span></div>
+  </section>
+</main>
+
+<!-- ===================== CONFIGURACIÓN ===================== -->
+<div class="modal-fondo" id="modalConfig" onclick="if(event.target===this)cerrarConfig()">
+  <div class="modal">
+    <button class="cerrar" onclick="cerrarConfig()">×</button>
+    <h3>Guardado y sincronización</h3>
+    <p style="font-size:0.86rem;line-height:1.5;">Todo lo que escribes se guarda automáticamente en <b>este navegador</b>. Para tener los datos en cualquier equipo, conecta tu propia hoja de Google Sheets (se configura una sola vez).</p>
+    <label for="cfgUrl">URL de la aplicación web de Apps Script</label>
+    <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="cfgClave">Clave secreta (la misma que pusiste en el script)</label>
+    <input type="password" id="cfgClave">
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
+      <button onclick="guardarConfig()">Guardar y probar conexión</button>
+      <button class="secundario" onclick="cerrarConfig()">Cerrar</button>
+    </div>
+    <p class="nota-metodo" id="cfgEstado"></p>
+
+    <h3 style="margin-top:22px;">Cómo conectar Google Sheets (5 minutos)</h3>
+    <ol>
+      <li>Crea una hoja nueva en Google Sheets (por ejemplo «Antropometría ISAK»).</li>
+      <li>En la hoja: <b>Extensiones → Apps Script</b>. Borra lo que aparezca y pega el código del archivo <code>isak-apps-script.gs</code>.</li>
+      <li>En la línea <code>const CLAVE = "…"</code> escribe una clave larga que solo tú conozcas, y guarda (💾).</li>
+      <li><b>Implementar → Nueva implementación</b> → tipo <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Pulsa Implementar y autoriza los permisos con tu cuenta de Google.</li>
+      <li>Copia la <b>URL de la aplicación web</b> (termina en <code>/exec</code>) y pégala arriba junto con tu clave. Pulsa «Guardar y probar conexión».</li>
+      <li>Repite el paso 5 en cada equipo donde uses la página (la URL y la clave se guardan en cada navegador, nunca en el código público).</li>
+    </ol>
+    <p class="nota-metodo">«Cualquier usuario» solo significa que la URL responde sin iniciar sesión: sin la clave, el script no entrega ni recibe datos. No compartas la URL junto con la clave.</p>
+
+    <h3 style="margin-top:22px;">Copia de seguridad en archivo</h3>
+    <p class="nota-metodo" style="margin-top:0;">Útil sin internet o para pasar los datos a otro equipo sin Google Sheets.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="claro" onclick="exportarRespaldo()">Exportar todo (.json)</button>
+      <button class="claro" onclick="document.getElementById('archivoImportar').click()">Importar respaldo (.json)</button>
+      <input type="file" id="archivoImportar" accept=".json,application/json" style="display:none" onchange="importarRespaldo(this)">
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <div class="footer-contacto">
+    <a href="https://www.instagram.com/daniel.sportsmed" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.717 0 3.056.01 4.122.06 1.065.05 1.79.217 2.428.465.66.256 1.216.598 1.772 1.153a4.908 4.908 0 0 1 1.153 1.772c.247.637.415 1.363.465 2.428.047 1.066.06 1.405.06 4.122 0 2.717-.01 3.056-.06 4.122-.05 1.065-.218 1.79-.465 2.428a4.883 4.883 0 0 1-1.153 1.772 4.915 4.915 0 0 1-1.772 1.153c-.637.247-1.363.415-2.428.465-1.066.047-1.405.06-4.122.06-2.717 0-3.056-.01-4.122-.06-1.065-.05-1.79-.218-2.428-.465a4.89 4.89 0 0 1-1.772-1.153 4.904 4.904 0 0 1-1.153-1.772c-.248-.637-.415-1.363-.465-2.428C2.013 15.056 2 14.717 2 12c0-2.717.01-3.056.06-4.122.05-1.066.217-1.79.465-2.428a4.88 4.88 0 0 1 1.153-1.772A4.897 4.897 0 0 1 5.45 2.525c.638-.248 1.362-.415 2.428-.465C8.944 2.013 9.283 2 12 2zm0 1.802c-2.67 0-2.987.01-4.04.059-.976.045-1.505.207-1.858.344-.466.181-.8.398-1.15.748-.35.35-.566.683-.747 1.15-.137.352-.3.881-.344 1.857-.048 1.053-.059 1.37-.059 4.04 0 2.67.01 2.987.059 4.04.045.976.207 1.505.344 1.858.181.466.397.8.747 1.15.35.35.684.566 1.15.747.353.137.882.3 1.858.344 1.053.049 1.37.06 4.04.06 2.67 0 2.987-.011 4.04-.06.976-.045 1.505-.207 1.858-.344.466-.181.8-.398 1.15-.748.35-.35.566-.683.747-1.15.137-.352.3-.881.344-1.857.048-1.053.059-1.37.059-4.04 0-2.67-.01-2.987-.059-4.04-.045-.976-.207-1.505-.344-1.858a3.098 3.098 0 0 0-.747-1.15 3.11 3.11 0 0 0-1.15-.747c-.353-.137-.882-.3-1.858-.344-1.053-.048-1.37-.059-4.04-.059zM12 7.135A4.865 4.865 0 1 1 12 16.865 4.865 4.865 0 0 1 12 7.135zm0 1.802a3.063 3.063 0 1 0 0 6.126 3.063 3.063 0 0 0 0-6.126zm5.338-1.505a1.137 1.137 0 1 1-2.274 0 1.137 1.137 0 0 1 2.274 0z"/></svg>
+      @daniel.sportsmed
+    </a>
+    <a href="mailto:dr.danielsalcedop@gmail.com">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2V4zm2 2.24V18h16V6.24l-7.4 6.47a1 1 0 0 1-1.2 0L4 6.24zm.86-.24L12 12.5 19.14 6H4.86z"/></svg>
+      dr.danielsalcedop@gmail.com
+    </a>
+    <a href="tel:+573057320846">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24 11.36 11.36 0 0 0 3.58.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.36 11.36 0 0 0 .57 3.58 1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>
+      +57 305 732 0846
+    </a>
+  </div>
+  <p class="footer-linea">Universidad de Antioquia · Medicina del Deporte y la Actividad Física</p>
+  <p class="footer-licencia">© 2026 Daniel Salcedo P. · Contenido y código bajo licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">Creative Commons BY-NC-SA 4.0</a></p>
+</footer>
+
+<script>
+"use strict";
+// =====================================================================
+//  DEFINICIÓN DE LAS MEDIDAS DEL PERFIL RESTRINGIDO ISAK
+// =====================================================================
+const UMBRAL = { pliegue: 5, otra: 1 }; // % de diferencia entre 1.ª y 2.ª toma que obliga a una 3.ª
+const MEDIDAS = [
+  // Básicas
+  { id: "masa", g: "basicas", n: "Masa corporal", u: "kg", t: "otra", min: 20, max: 250,
+    info: "Ropa mínima, de pie en el centro de la báscula, sin apoyo, con el peso distribuido en ambos pies. Idealmente en ayunas y tras vaciar la vejiga; registrar la hora, porque la masa varía a lo largo del día." },
+  { id: "talla", g: "basicas", n: "Talla (estatura)", u: "cm", t: "otra", min: 100, max: 230,
+    info: "Técnica de estiramiento: talones, glúteos y parte alta de la espalda contra el estadiómetro, cabeza en el plano de Frankfort. El evaluador tracciona suavemente hacia arriba desde las apófisis mastoides mientras el evaluado hace una inspiración profunda; se baja la escuadra hasta el vértex comprimiendo el pelo." },
+  { id: "tallaSentado", g: "basicas", n: "Talla sentado", u: "cm", t: "otra", min: 50, max: 120,
+    info: "Sentado en un cajón de altura conocida, manos sobre los muslos, misma técnica de estiramiento y plano de Frankfort. Registra la distancia desde la superficie del cajón hasta el vértex (resta la altura del cajón si el estadiómetro mide desde el suelo)." },
+  { id: "envergadura", g: "basicas", n: "Envergadura", u: "cm", t: "otra", min: 100, max: 250,
+    info: "De pie contra la pared, brazos en abducción a 90° a la altura de los hombros, palmas al frente. Distancia entre los dactylion (punta del dedo medio) de ambas manos con los brazos en máxima extensión." },
+  // Pliegues
+  { id: "triceps", g: "pliegues", n: "Tríceps", u: "mm", t: "pliegue", min: 2, max: 60,
+    info: "Pliegue vertical en la cara posterior del brazo, en el punto más posterior del tríceps, a la altura del punto medio acromiale-radiale (marcado). Brazo relajado al costado." },
+  { id: "subescapular", g: "pliegues", n: "Subescapular", u: "mm", t: "pliegue", min: 2, max: 60,
+    info: "2 cm siguiendo una línea oblicua hacia abajo y afuera (≈45°) desde el subscapulare (ángulo inferior de la escápula). El pliegue sigue la orientación natural de la piel." },
+  { id: "biceps", g: "pliegues", n: "Bíceps", u: "mm", t: "pliegue", min: 1.5, max: 50,
+    info: "Pliegue vertical en la cara anterior del brazo, en el punto más anterior del bíceps, a la altura del punto medio acromiale-radiale." },
+  { id: "crestaIliaca", g: "pliegues", n: "Cresta ilíaca", u: "mm", t: "pliegue", min: 2, max: 70,
+    info: "Inmediatamente por encima del iliocristale (punto más lateral de la cresta ilíaca en la línea ilioaxilar). Pliegue casi horizontal, ligeramente oblicuo hacia abajo y adelante. Brazo derecho cruzado sobre el pecho." },
+  { id: "supraespinal", g: "pliegues", n: "Supraespinal", u: "mm", t: "pliegue", min: 2, max: 60,
+    info: "En la intersección de la línea que va del ilioespinale al borde axilar anterior con la línea horizontal que pasa por el iliocristale. Pliegue oblicuo hacia medial y abajo (≈45°)." },
+  { id: "abdominal", g: "pliegues", n: "Abdominal", u: "mm", t: "pliegue", min: 2, max: 80,
+    info: "Pliegue vertical 5 cm a la derecha del onfalion (centro del ombligo). Evaluado relajado, respiración normal." },
+  { id: "musloFrontal", g: "pliegues", n: "Muslo frontal", u: "mm", t: "pliegue", min: 2, max: 80,
+    info: "Pliegue paralelo al eje del muslo en la línea media anterior, en el punto medio entre el pliegue inguinal y el borde superior de la rótula. Sentado, rodilla a 90°. Si cuesta tomarlo, el evaluado (o un asistente) puede levantar la pierna desde la corva." },
+  { id: "pantorrillaMedial", g: "pliegues", n: "Pantorrilla medial", u: "mm", t: "pliegue", min: 2, max: 60,
+    info: "Pliegue vertical en la cara medial de la pierna, al nivel del perímetro máximo (marcado). Pie apoyado en un cajón con rodilla a 90°." },
+  // Perímetros
+  { id: "brazoRelajado", g: "perimetros", n: "Brazo relajado", u: "cm", t: "otra", min: 15, max: 60,
+    info: "A la altura del punto medio acromiale-radiale, perpendicular al eje del brazo, con el brazo relajado al costado." },
+  { id: "brazoContraido", g: "perimetros", n: "Brazo flexionado y contraído", u: "cm", t: "otra", min: 15, max: 65,
+    info: "Perímetro máximo del brazo con el hombro flexionado hasta la horizontal, antebrazo en supinación y codo a ≈45°, con contracción máxima del bíceps. Se usa en la mesomorfia." },
+  { id: "cintura", g: "perimetros", n: "Cintura (mínima)", u: "cm", t: "otra", min: 45, max: 180,
+    info: "En la zona más estrecha entre el borde costal inferior y la cresta ilíaca, al final de una espiración normal. Si no hay un estrechamiento evidente, en el punto medio entre ambos." },
+  { id: "cadera", g: "perimetros", n: "Cadera (glúteo)", u: "cm", t: "otra", min: 60, max: 180,
+    info: "En el nivel de máxima protrusión posterior de los glúteos, pies juntos y glúteos relajados, cinta horizontal." },
+  { id: "pantorrilla", g: "perimetros", n: "Pantorrilla (máxima)", u: "cm", t: "otra", min: 20, max: 60,
+    info: "Perímetro máximo de la pierna, de pie con el peso distribuido en ambos pies. Ese nivel se marca para el pliegue de pantorrilla medial." },
+  // Diámetros
+  { id: "humero", g: "diametros", n: "Biepicondilar del húmero", u: "cm", t: "otra", min: 4, max: 10,
+    info: "Distancia entre los epicóndilos lateral y medial del húmero, con el hombro flexionado a 90° y el codo a 90°. Las ramas apuntan hacia arriba, en la bisectriz del ángulo del codo." },
+  { id: "biestiloideo", g: "diametros", n: "Biestiloideo (muñeca)", u: "cm", t: "otra", min: 3.5, max: 8,
+    info: "Distancia entre las apófisis estiloides del radio y del cúbito, con el antebrazo en pronación y la muñeca flexionada a ≈90°. No interviene en el somatotipo." },
+  { id: "femur", g: "diametros", n: "Bicondilar del fémur", u: "cm", t: "otra", min: 6, max: 14,
+    info: "Distancia entre los cóndilos medial y lateral del fémur, sentado con la rodilla a 90°. Las ramas apuntan hacia abajo, en la bisectriz del ángulo de la rodilla." },
+];
+const MED = Object.fromEntries(MEDIDAS.map((m) => [m.id, m]));
+const GRUPOS = ["basicas", "pliegues", "perimetros", "diametros"];
+
+// =====================================================================
+//  ALMACENAMIENTO LOCAL
+// =====================================================================
+const CLAVE_DB = "isak1_db_v1";
+const CLAVE_CFG = "isak1_cfg_v1";
+const CLAVE_FIRMA = "isak1_firma_v1";
+const CLAVE_ULTIMO = "isak1_ultimo_v1";
+
+let db = cargarDB();
+let cfg = JSON.parse(localStorage.getItem(CLAVE_CFG) || "{}");
+let pacActual = null; // id
+let evalActual = null; // id
+
+function cargarDB() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_DB) || "null");
+    if (d && d.pacientes && d.evaluaciones) return d;
+  } catch (e) {}
+  return { pacientes: {}, evaluaciones: {} };
+}
+function guardarDB() {
+  localStorage.setItem(CLAVE_DB, JSON.stringify(db));
+  localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ p: pacActual, e: evalActual }));
+  const ahora = new Date();
+  const el = document.getElementById("estadoGuardado");
+  el.textContent = `✓ Guardado en este equipo ${ahora.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })}`;
+  el.className = "estado-guardado";
+  actualizarContadorPendientes();
+}
+function uid(prefijo) {
+  return prefijo + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+function marcarCambio(obj) {
+  obj.actualizado = new Date().toISOString();
+  obj.sinc = false;
+}
+let temporizadorGuardado = null;
+function guardarDiferido() {
+  const el = document.getElementById("estadoGuardado");
+  el.textContent = "Guardando…"; el.className = "estado-guardado pendiente";
+  clearTimeout(temporizadorGuardado);
+  temporizadorGuardado = setTimeout(guardarDB, 350);
+}
+
+// =====================================================================
+//  UTILIDADES NUMÉRICAS
+// =====================================================================
+function num(v) {
+  if (v === null || v === undefined) return null;
+  const s = String(v).trim().replace(",", ".");
+  if (s === "") return null;
+  const x = Number(s);
+  return Number.isFinite(x) ? x : null;
+}
+function fmt(x, d = 1) {
+  if (x === null || x === undefined || !Number.isFinite(x)) return "—";
+  return x.toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function mediana(arr) {
+  const s = [...arr].sort((a, b) => a - b);
+  return s[1];
+}
+function edadDecimal(fechaNac, fechaEval) {
+  if (!fechaNac) return null;
+  const a = new Date(fechaNac + "T00:00:00");
+  const b = fechaEval ? new Date(fechaEval + "T00:00:00") : new Date();
+  const e = (b - a) / (365.25 * 24 * 3600 * 1000);
+  return e > 0 && e < 120 ? e : null;
+}
+function fechaLarga(iso) {
+  if (!iso) return "—";
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+// Valor final de una medida a partir de sus tomas (regla ISAK)
+function valorMedida(ev, id) {
+  const m = MED[id];
+  const tomas = (ev && ev.m && ev.m[id]) || [];
+  const t1 = num(tomas[0]), t2 = num(tomas[1]), t3 = num(tomas[2]);
+  const r = { v: null, estado: "vacio", dif: null, necesita3: false, tem: null, temRel: null };
+  if (t1 === null && t2 === null) return r;
+  if (t1 === null || t2 === null) {
+    r.v = t1 !== null ? t1 : t2; r.estado = "falta2"; return r;
+  }
+  const media = (t1 + t2) / 2;
+  r.dif = media > 0 ? (Math.abs(t1 - t2) / media) * 100 : 0;
+  r.tem = Math.abs(t1 - t2) / Math.SQRT2;            // ETM con 2 tomas: √(d²/2)
+  r.temRel = media > 0 ? (r.tem / media) * 100 : null;
+  r.necesita3 = r.dif > UMBRAL[m.t];
+  if (!r.necesita3) { r.v = media; r.estado = "ok"; return r; }
+  if (t3 === null) { r.v = media; r.estado = "falta3"; return r; }
+  r.v = mediana([t1, t2, t3]); r.estado = "ok3";
+  return r;
+}
+
+// =====================================================================
+//  CÁLCULOS
+// =====================================================================
+function calcular(ev, pac) {
+  const V = {};
+  MEDIDAS.forEach((m) => { V[m.id] = valorMedida(ev, m.id).v; });
+  const R = { V };
+  const sexo = pac && pac.sexo;
+  const edad = edadDecimal(pac && pac.fechaNac, ev && ev.fecha);
+  R.edad = edad; R.sexo = sexo;
+  const { masa, talla } = V;
+
+  const todos = (...ids) => ids.every((i) => V[i] !== null);
+  const suma = (...ids) => (todos(...ids) ? ids.reduce((s, i) => s + V[i], 0) : null);
+
+  R.imc = todos("masa", "talla") ? masa / Math.pow(talla / 100, 2) : null;
+  R.sum6 = suma("triceps", "subescapular", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial");
+  R.sum8 = suma("triceps", "subescapular", "biceps", "crestaIliaca", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial");
+  R.icc = todos("cintura", "cadera") ? V.cintura / V.cadera : null;
+  R.ict = todos("cintura", "talla") ? V.cintura / V.talla : null;
+  R.cormico = todos("tallaSentado", "talla") ? (V.tallaSentado / V.talla) * 100 : null;
+  R.envRel = todos("envergadura", "talla") ? (V.envergadura / V.talla) * 100 : null;
+  R.envDif = todos("envergadura", "talla") ? V.envergadura - V.talla : null;
+  R.brazoCorr = todos("brazoRelajado", "triceps") ? V.brazoRelajado - Math.PI * V.triceps / 10 : null;
+  R.pantCorr = todos("pantorrilla", "pantorrillaMedial") ? V.pantorrilla - Math.PI * V.pantorrillaMedial / 10 : null;
+  R.ipr = todos("masa", "talla") ? talla / Math.cbrt(masa) : null;
+
+  // ---- Somatotipo de Heath-Carter ----
+  R.endo = null; R.meso = null; R.ecto = null;
+  if (todos("triceps", "subescapular", "supraespinal", "talla")) {
+    const X = (V.triceps + V.subescapular + V.supraespinal) * (170.18 / talla);
+    R.endo = -0.7182 + 0.1451 * X - 0.00068 * X * X + 0.0000014 * X * X * X;
+  }
+  if (todos("humero", "femur", "brazoContraido", "triceps", "pantorrilla", "pantorrillaMedial", "talla")) {
+    const cag = V.brazoContraido - V.triceps / 10;
+    const ccg = V.pantorrilla - V.pantorrillaMedial / 10;
+    R.meso = 0.858 * V.humero + 0.601 * V.femur + 0.188 * cag + 0.161 * ccg - 0.131 * talla + 4.5;
+  }
+  if (R.ipr !== null) {
+    const h = R.ipr;
+    R.ecto = h >= 40.75 ? 0.732 * h - 28.58 : (h > 38.25 ? 0.463 * h - 17.63 : 0.1);
+    if (R.ecto <= 0) R.ecto = 0.1;
+  }
+  if (R.endo !== null && R.meso !== null && R.ecto !== null) {
+    R.somX = R.ecto - R.endo;
+    R.somY = 2 * R.meso - (R.endo + R.ecto);
+    R.somCat = categoriaSomatotipo(R.endo, R.meso, R.ecto);
+  }
+
+  // ---- Masa ósea de Rocha (1975): 3,02·(talla² · D muñeca · D fémur · 400)^0,712, en metros ----
+  R.masaOsea = todos("talla", "biestiloideo", "femur")
+    ? 3.02 * Math.pow(Math.pow(talla / 100, 2) * (V.biestiloideo / 100) * (V.femur / 100) * 400, 0.712) : null;
+
+  // ---- Puntuaciones Z de proporcionalidad (Phantom de Ross y Wilson) ----
+  R.phantom = PHANTOM.map(([id, nombre, P, s, d, u]) => {
+    const v = id === "brazoCorr" ? R.brazoCorr : id === "pantCorr" ? R.pantCorr : V[id];
+    const z = v !== null && v !== undefined && talla ? (v * Math.pow(170.18 / talla, d) - P) / s : null;
+    return { id, nombre, z, u };
+  });
+
+  // ---- % de grasa ----
+  R.grasa = calcularGrasa(V, sexo, edad, pac);
+  return R;
+}
+
+function siri(D) { return 495 / D - 450; }
+
+// Phantom: [id, nombre, P, s, exponente dimensional d, unidad] — constantes de la hoja de referencia ISAK
+const PHANTOM = [
+  ["masa", "Masa corporal", 64.58, 8.6, 3, "kg"],
+  ["tallaSentado", "Talla sentado", 89.92, 4.5, 1, "cm"],
+  ["envergadura", "Envergadura", 172.35, 7.41, 1, "cm"],
+  ["triceps", "Pl. tríceps", 15.4, 4.47, 1, "mm"],
+  ["subescapular", "Pl. subescapular", 17.2, 5.07, 1, "mm"],
+  ["biceps", "Pl. bíceps", 8.0, 2.0, 1, "mm"],
+  ["crestaIliaca", "Pl. cresta ilíaca", 22.4, 6.8, 1, "mm"],
+  ["supraespinal", "Pl. supraespinal", 15.4, 4.47, 1, "mm"],
+  ["abdominal", "Pl. abdominal", 25.4, 7.78, 1, "mm"],
+  ["musloFrontal", "Pl. muslo frontal", 27.0, 8.33, 1, "mm"],
+  ["pantorrillaMedial", "Pl. pantorrilla", 16.0, 4.67, 1, "mm"],
+  ["brazoRelajado", "Per. brazo relajado", 26.89, 2.33, 1, "cm"],
+  ["brazoCorr", "Per. brazo corregido", 22.05, 1.91, 1, "cm"],
+  ["brazoContraido", "Per. brazo contraído", 29.41, 2.37, 1, "cm"],
+  ["cintura", "Per. cintura", 71.91, 4.45, 1, "cm"],
+  ["cadera", "Per. cadera", 94.67, 5.58, 1, "cm"],
+  ["pantorrilla", "Per. pantorrilla", 35.25, 2.3, 1, "cm"],
+  ["pantCorr", "Per. pantorrilla corregido", 30.22, 1.97, 1, "cm"],
+  ["humero", "D. húmero", 6.48, 0.35, 1, "cm"],
+  ["biestiloideo", "D. biestiloideo", 5.21, 0.28, 1, "cm"],
+  ["femur", "D. fémur", 9.52, 0.48, 1, "cm"],
+];
+
+const ECUACIONES = [
+  { id: "yuhasz", nombre: "Yuhasz (coef. de Carter, 1982)", sitios: "Σ6: tríceps, subescapular, supraespinal, abdominal, muslo, pantorrilla",
+    pob: "Deportistas (Carter, Juegos Olímpicos de Montreal)" },
+  { id: "faulkner", nombre: "Faulkner (1968)", sitios: "Σ4: tríceps, subescapular, supraespinal, abdominal",
+    pob: "Nadadores; recomendada por el consenso GREC para deportistas (mujeres: 0,213·Σ4 + 7,9)" },
+  { id: "durnin", nombre: "Durnin y Womersley (1974) + Siri", sitios: "Σ4: bíceps, tríceps, subescapular, cresta ilíaca (log)",
+    pob: "Población general 16–72 años; tiende a sobrestimar en deportistas" },
+  { id: "withers", nombre: "Withers y cols. (1987), Σ7 + Siri", sitios: "Σ7: tríceps, subescapular, bíceps, supraespinal, abdominal, muslo, pantorrilla",
+    pob: "Deportistas australianos hombres (solo hombres; las versiones del consenso GREC piden pliegues y perímetros fuera del perfil restringido)" },
+  { id: "jp3m", nombre: "Jackson, Pollock y Ward (1980), 3 pliegues + Siri", sitios: "Σ3: tríceps, supraespinal (suprailíaco), muslo",
+    pob: "Mujeres 18–55 años (solo mujeres)" },
+  { id: "evans", nombre: "Evans y cols. (2005), 3 pliegues", sitios: "Σ3: abdominal, muslo, tríceps",
+    pob: "Deportistas universitarios; validada contra modelo de 4 compartimentos" },
+];
+
+function calcularGrasa(V, sexo, edad, pac) {
+  const out = {};
+  const ok = (...ids) => ids.every((i) => V[i] !== null);
+  const S = (...ids) => ids.reduce((s, i) => s + V[i], 0);
+  const res = (pct, D, falta) => ({ pct: pct !== null && Number.isFinite(pct) ? pct : null, D: D || null, falta: falta || "" });
+
+  // Yuhasz (Carter)
+  if (!sexo) out.yuhasz = res(null, null, "Falta el sexo");
+  else if (!ok("triceps", "subescapular", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial")) out.yuhasz = res(null, null, "Faltan pliegues");
+  else {
+    const s6 = S("triceps", "subescapular", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial");
+    out.yuhasz = res(sexo === "M" ? 0.1051 * s6 + 2.585 : 0.1548 * s6 + 3.58);
+  }
+  // Faulkner
+  if (!sexo) out.faulkner = res(null, null, "Falta el sexo");
+  else if (!ok("triceps", "subescapular", "supraespinal", "abdominal")) out.faulkner = res(null, null, "Faltan pliegues");
+  else {
+    const s4 = S("triceps", "subescapular", "supraespinal", "abdominal");
+    // Hombres: Faulkner (1968). Mujeres: coeficientes del consenso GREC-FEMEDE (Alvero-Cruz y cols., 2009)
+    out.faulkner = res(sexo === "M" ? 0.153 * s4 + 5.783 : 0.213 * s4 + 7.9);
+  }
+  // Durnin-Womersley
+  if (!sexo || edad === null) out.durnin = res(null, null, "Faltan sexo o fecha de nacimiento");
+  else if (!ok("biceps", "triceps", "subescapular", "crestaIliaca")) out.durnin = res(null, null, "Faltan pliegues");
+  else {
+    const L = Math.log10(S("biceps", "triceps", "subescapular", "crestaIliaca"));
+    const tabla = sexo === "M"
+      ? [[17, 1.1533, 0.0643], [20, 1.1620, 0.0630], [30, 1.1631, 0.0632], [40, 1.1422, 0.0544], [50, 1.1620, 0.0700], [999, 1.1715, 0.0779]]
+      : [[17, 1.1369, 0.0598], [20, 1.1549, 0.0678], [30, 1.1599, 0.0717], [40, 1.1423, 0.0632], [50, 1.1333, 0.0612], [999, 1.1339, 0.0645]];
+    const fila = tabla.find((f) => edad < f[0]);
+    const D = fila[1] - fila[2] * L;
+    out.durnin = res(siri(D), D);
+  }
+  // Withers (hombres)
+  if (sexo !== "M") out.withers = res(null, null, sexo ? "Solo hombres" : "Falta el sexo");
+  else if (!ok("triceps", "subescapular", "biceps", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial")) out.withers = res(null, null, "Faltan pliegues");
+  else {
+    const D = 1.0988 - 0.0004 * S("triceps", "subescapular", "biceps", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial");
+    out.withers = res(siri(D), D);
+  }
+  // Jackson-Pollock-Ward 3 pliegues (mujeres)
+  if (sexo !== "F") out.jp3m = res(null, null, sexo ? "Solo mujeres" : "Falta el sexo");
+  else if (edad === null) out.jp3m = res(null, null, "Falta fecha de nacimiento");
+  else if (!ok("triceps", "supraespinal", "musloFrontal")) out.jp3m = res(null, null, "Faltan pliegues");
+  else {
+    const s = S("triceps", "supraespinal", "musloFrontal");
+    const D = 1.0994921 - 0.0009929 * s + 0.0000023 * s * s - 0.0001392 * edad;
+    out.jp3m = res(siri(D), D);
+  }
+  // Evans 3 pliegues
+  if (!sexo) out.evans = res(null, null, "Falta el sexo");
+  else if (!ok("abdominal", "musloFrontal", "triceps")) out.evans = res(null, null, "Faltan pliegues");
+  else {
+    const afro = pac && pac.afro === "1" ? 1 : 0;
+    out.evans = res(8.997 + 0.24658 * S("abdominal", "musloFrontal", "triceps") - 6.343 * (sexo === "M" ? 1 : 0) - 1.998 * afro);
+  }
+  return out;
+}
+
+function categoriaSomatotipo(a, b, c) {
+  const eq = (x, y) => Math.abs(x - y) <= 0.5;
+  if (Math.abs(a - b) <= 1 && Math.abs(b - c) <= 1 && Math.abs(a - c) <= 1) return "Central";
+  if (eq(a, b) && c < Math.min(a, b)) return "Mesomorfo-endomorfo";
+  if (eq(b, c) && a < Math.min(b, c)) return "Mesomorfo-ectomorfo";
+  if (eq(a, c) && b < Math.min(a, c)) return "Endomorfo-ectomorfo";
+  const max = Math.max(a, b, c);
+  if (max === a) return eq(b, c) ? "Endomorfo balanceado" : (b > c ? "Mesoendomorfo" : "Ectoendomorfo");
+  if (max === b) return eq(a, c) ? "Mesomorfo balanceado" : (a > c ? "Endomesomorfo" : "Ectomesomorfo");
+  return eq(a, b) ? "Ectomorfo balanceado" : (b > a ? "Mesoectomorfo" : "Endoectomorfo");
+}
+
+// =====================================================================
+//  INTERFAZ: PESTAÑAS
+// =====================================================================
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => irA(b.dataset.tab)));
+function irA(tab) {
+  if (tab !== "paciente" && !evalActual) {
+    toast("Primero crea o selecciona un paciente y una evaluación", true);
+    tab = "paciente";
+  }
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("activa", b.dataset.tab === tab));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("activo", p.id === "panel-" + tab));
+  if (tab === "resultados") renderResultados();
+  if (tab === "informe") { renderInforme(); setTimeout(ajustarCanvasFirma, 30); }
+  const tabs = document.getElementById("tabs");
+  const top = tabs.getBoundingClientRect().top + window.scrollY - 90;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+}
+
+// =====================================================================
+//  INTERFAZ: TABLAS DE MEDIDAS
+// =====================================================================
+document.getElementById("ayudaTomas").innerHTML =
+  "Registra la 1.ª y la 2.ª toma. Si difieren más que el umbral ISAK (5 % en pliegues, 1 % en el resto) aparece la casilla de la 3.ª toma. " +
+  "Valor final: media de dos tomas o mediana de tres. Pulsa <b>?</b> para ver la técnica de cada medida. Acepta coma o punto decimal.";
+
+function construirTablas() {
+  GRUPOS.forEach((g) => {
+    const t = document.getElementById("tabla-" + g);
+    let h = `<thead><tr><th>Medida</th><th>1.ª toma</th><th>2.ª toma</th><th>3.ª toma</th><th>Valor final</th><th>Dif.</th></tr></thead><tbody>`;
+    MEDIDAS.filter((m) => m.g === g).forEach((m) => {
+      h += `<tr data-fila="${m.id}">
+        <td class="nom">${m.n}<button class="info" type="button" onclick="toggleInfo('${m.id}')" title="Técnica">?</button><small>${m.u}</small></td>
+        <td><input type="text" inputmode="decimal" data-m="${m.id}" data-t="0" autocomplete="off"></td>
+        <td><input type="text" inputmode="decimal" data-m="${m.id}" data-t="1" autocomplete="off"></td>
+        <td class="t3"><input type="text" inputmode="decimal" data-m="${m.id}" data-t="2" autocomplete="off" style="display:none"><span class="na">—</span></td>
+        <td class="final" id="final-${m.id}">—</td>
+        <td id="dif-${m.id}"></td>
+      </tr>
+      <tr class="fila-info" id="info-${m.id}"><td colspan="6">${m.info}</td></tr>`;
+    });
+    t.innerHTML = h + "</tbody>";
+  });
+  document.querySelectorAll("input[data-m]").forEach((inp) => {
+    inp.addEventListener("input", onMedidaInput);
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); siguienteCampo(inp); }
+    });
+  });
+}
+function toggleInfo(id) { document.getElementById("info-" + id).classList.toggle("abierta"); }
+
+// Enter avanza por columnas: toda la serie de 1.ª toma, luego la de 2.ª (como recomienda ISAK)
+function siguienteCampo(inp) {
+  const grupo = MED[inp.dataset.m].g;
+  const ids = MEDIDAS.filter((m) => m.g === grupo).map((m) => m.id);
+  const t = Number(inp.dataset.t);
+  const i = ids.indexOf(inp.dataset.m);
+  let destino = null;
+  if (i < ids.length - 1) destino = document.querySelector(`input[data-m="${ids[i + 1]}"][data-t="${t}"]`);
+  else if (t === 0) destino = document.querySelector(`input[data-m="${ids[0]}"][data-t="1"]`);
+  if (destino && destino.style.display === "none") destino = null;
+  if (destino) destino.focus(); else inp.blur();
+}
+
+function onMedidaInput(e) {
+  const ev = db.evaluaciones[evalActual];
+  if (!ev) return;
+  const id = e.target.dataset.m, t = Number(e.target.dataset.t);
+  ev.m = ev.m || {};
+  ev.m[id] = ev.m[id] || ["", "", ""];
+  ev.m[id][t] = e.target.value.trim();
+  marcarCambio(ev);
+  actualizarFila(id);
+  actualizarPills();
+  guardarDiferido();
+}
+
+function actualizarFila(id) {
+  const ev = db.evaluaciones[evalActual];
+  const m = MED[id];
+  const r = valorMedida(ev, id);
+  const fila = document.querySelector(`tr[data-fila="${id}"]`);
+  const inp3 = fila.querySelector('input[data-t="2"]');
+  const na = fila.querySelector(".na");
+  const tiene3 = num(inp3.value) !== null;
+  const mostrar3 = r.necesita3 || tiene3;
+  inp3.style.display = mostrar3 ? "" : "none";
+  na.style.display = mostrar3 ? "none" : "";
+  // fuera de rango fisiológico
+  fila.querySelectorAll("input").forEach((inp) => {
+    const x = num(inp.value);
+    inp.classList.toggle("fuera", x !== null && (x < m.min || x > m.max));
+    inp.title = x !== null && (x < m.min || x > m.max) ? `Valor poco probable (rango esperado ${m.min}–${m.max} ${m.u})` : "";
+  });
+  document.getElementById("final-" + id).textContent = r.v !== null ? `${fmt(r.v, m.u === "mm" ? 1 : (id === "masa" ? 2 : 1))} ${m.u}` : "—";
+  const d = document.getElementById("dif-" + id);
+  if (r.estado === "vacio") d.innerHTML = "";
+  else if (r.estado === "falta2") d.innerHTML = '<span class="badge gris">Falta 2.ª</span>';
+  else if (r.estado === "falta3") d.innerHTML = `<span class="badge alerta" title="Supera el umbral de ${UMBRAL[m.t]} %">${fmt(r.dif, 1)} % · 3.ª toma</span>`;
+  else if (r.estado === "ok3") d.innerHTML = `<span class="badge pend" title="Mediana de tres tomas">${fmt(r.dif, 1)} % · mediana</span>`;
+  else d.innerHTML = `<span class="badge ok">${fmt(r.dif, 1)} %</span>`;
+}
+
+function actualizarPills() {
+  const ev = db.evaluaciones[evalActual];
+  GRUPOS.forEach((g) => {
+    const ids = MEDIDAS.filter((m) => m.g === g).map((m) => m.id);
+    let completas = 0, alerta = false;
+    ids.forEach((id) => {
+      const r = valorMedida(ev, id);
+      if (r.estado === "ok" || r.estado === "ok3") completas++;
+      if (r.estado === "falta3") alerta = true;
+    });
+    const p = document.getElementById("pill-" + g);
+    p.textContent = `${completas}/${ids.length}`;
+    p.className = "pill" + (alerta ? " alerta" : (completas === ids.length ? " completo" : ""));
+  });
+}
+
+function cargarMedidasEnTablas() {
+  const ev = db.evaluaciones[evalActual];
+  document.querySelectorAll("input[data-m]").forEach((inp) => {
+    const tomas = (ev && ev.m && ev.m[inp.dataset.m]) || [];
+    inp.value = tomas[Number(inp.dataset.t)] || "";
+  });
+  MEDIDAS.forEach((m) => actualizarFila(m.id));
+  actualizarPills();
+}
+
+// =====================================================================
+//  INTERFAZ: PACIENTES Y EVALUACIONES
+// =====================================================================
+function pacientesVisibles() {
+  return Object.values(db.pacientes).filter((p) => !p.eliminado);
+}
+function evaluacionesDe(pid) {
+  return Object.values(db.evaluaciones)
+    .filter((e) => e.pacienteId === pid && !e.eliminado)
+    .sort((a, b) => (a.fecha || "").localeCompare(b.fecha || "") || (a.creado || "").localeCompare(b.creado || ""));
+}
+function normalizar(s) {
+  return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function renderListaPacientes() {
+  const q = normalizar(document.getElementById("buscar").value);
+  const cont = document.getElementById("listaPacientes");
+  const lista = pacientesVisibles()
+    .filter((p) => !q || normalizar(p.nombre).includes(q) || normalizar(p.documento).includes(q))
+    .sort((a, b) => (b.actualizado || "").localeCompare(a.actualizado || ""));
+  if (!lista.length) {
+    cont.innerHTML = `<div class="vacio">${pacientesVisibles().length ? "Ningún paciente coincide con la búsqueda." : "Aún no hay pacientes en este equipo. Crea uno nuevo o pulsa «Sincronizar» para traer los de tu Google Sheet."}</div>`;
+    return;
+  }
+  cont.innerHTML = lista.map((p) => {
+    const evs = evaluacionesDe(p.id);
+    const ult = evs.length ? fechaLarga(evs[evs.length - 1].fecha) : "sin evaluaciones";
+    return `<div class="item ${p.id === pacActual ? "sel" : ""}" onclick="seleccionarPaciente('${p.id}')">
+      <span><b>${esc(p.nombre || "(sin nombre)")}</b> <small>${esc(p.documento || "")}${p.deporte ? " · " + esc(p.deporte) : ""}</small></span>
+      <small>${evs.length} eval. · última ${ult}</small></div>`;
+  }).join("");
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function nuevoPaciente() {
+  const id = uid("p");
+  db.pacientes[id] = { id, nombre: "", documento: "", fechaNac: "", sexo: "", deporte: "", afro: "0", creado: new Date().toISOString() };
+  marcarCambio(db.pacientes[id]);
+  pacActual = id;
+  evalActual = null;
+  nuevaEvaluacion(true);
+  guardarDB();
+  setTimeout(() => document.getElementById("p_nombre").focus(), 50);
+}
+
+function seleccionarPaciente(pid) {
+  pacActual = pid;
+  const evs = evaluacionesDe(pid);
+  evalActual = evs.length ? evs[evs.length - 1].id : null;
+  refrescarTodo();
+  localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ p: pacActual, e: evalActual }));
+}
+
+function nuevaEvaluacion(silencioso) {
+  if (!pacActual) return;
+  const id = uid("e");
+  const hoy = new Date();
+  const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
+  let h = hoy.getHours(); const ampm = h >= 12 ? "p.m." : "a.m."; h = h % 12 || 12;
+  const previas = evaluacionesDe(pacActual);
+  const anterior = previas[previas.length - 1];
+  db.evaluaciones[id] = {
+    id, pacienteId: pacActual, fecha: iso, hora: `${h}:${String(hoy.getMinutes()).padStart(2, "0")} ${ampm}`,
+    evaluador: anterior ? anterior.evaluador : (cfg.evaluador || ""), rm: anterior ? anterior.rm : (cfg.rm || ""),
+    lugar: anterior ? anterior.lugar : "", m: {}, creado: new Date().toISOString(),
+  };
+  marcarCambio(db.evaluaciones[id]);
+  evalActual = id;
+  guardarDB();
+  refrescarTodo();
+  if (!silencioso) toast("Nueva evaluación creada");
+}
+
+function continuarEvaluacion(eid) {
+  evalActual = eid;
+  refrescarTodo();
+  localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ p: pacActual, e: evalActual }));
+  irA("basicas");
+}
+
+function eliminarEvaluacion(eid) {
+  const ev = db.evaluaciones[eid];
+  if (!ev) return;
+  if (!confirm(`¿Eliminar la evaluación del ${fechaLarga(ev.fecha)}? También se marcará como eliminada en Google Sheets al sincronizar.`)) return;
+  ev.eliminado = true; marcarCambio(ev);
+  if (evalActual === eid) { const evs = evaluacionesDe(pacActual); evalActual = evs.length ? evs[evs.length - 1].id : null; }
+  guardarDB(); refrescarTodo();
+}
+
+function renderEvaluaciones() {
+  const cont = document.getElementById("listaEvals");
+  const evs = evaluacionesDe(pacActual);
+  if (!evs.length) { cont.innerHTML = '<p class="nota-metodo">Este paciente aún no tiene evaluaciones.</p>'; return; }
+  const pac = db.pacientes[pacActual];
+  cont.innerHTML = evs.slice().reverse().map((e) => {
+    const n = MEDIDAS.filter((m) => { const r = valorMedida(e, m.id); return r.estado === "ok" || r.estado === "ok3"; }).length;
+    const R = calcular(e, pac);
+    return `<div class="ev ${e.id === evalActual ? "actual" : ""}">
+      <div class="info-ev"><b>${fechaLarga(e.fecha)}</b> ${e.evaluador ? "· " + esc(e.evaluador) : ""}<br>
+      <small>${n}/${MEDIDAS.length} medidas completas${R.sum6 !== null ? " · Σ6 " + fmt(R.sum6, 1) + " mm" : ""}${e.sinc ? " · ☁ sincronizada" : " · pendiente de sincronizar"}</small></div>
+      ${e.id === evalActual ? '<span class="badge ok">Abierta</span>' : ""}
+      <button class="mini" onclick="continuarEvaluacion('${e.id}')">${n < MEDIDAS.length ? "Continuar" : "Abrir"}</button>
+      <button class="mini peligro" onclick="eliminarEvaluacion('${e.id}')" title="Eliminar">🗑</button></div>`;
+  }).join("");
+}
+
+// Campos del paciente y de la evaluación
+document.querySelectorAll("[data-p]").forEach((el) => {
+  el.addEventListener("input", () => {
+    const p = db.pacientes[pacActual]; if (!p) return;
+    p[el.dataset.p] = el.value; marcarCambio(p);
+    actualizarBarra(); renderListaPacientes(); guardarDiferido();
+  });
+  el.addEventListener("change", () => el.dispatchEvent(new Event("input")));
+});
+document.querySelectorAll("[data-e]").forEach((el) => {
+  el.addEventListener("input", () => {
+    const ev = db.evaluaciones[evalActual]; if (!ev) return;
+    ev[el.dataset.e] = el.value; marcarCambio(ev);
+    if (el.dataset.e === "evaluador" || el.dataset.e === "rm") { cfg[el.dataset.e] = el.value; localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg)); }
+    actualizarBarra(); guardarDiferido();
+  });
+  el.addEventListener("change", () => { el.dispatchEvent(new Event("input")); renderEvaluaciones(); });
+});
+
+function actualizarBarra() {
+  const b = document.getElementById("barraActivo");
+  const p = db.pacientes[pacActual];
+  if (!p) { b.innerHTML = "<b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Paciente».</small>"; return; }
+  const ev = db.evaluaciones[evalActual];
+  const edad = edadDecimal(p.fechaNac, ev && ev.fecha);
+  b.innerHTML = `<b>${esc(p.nombre || "(sin nombre)")}</b>${p.documento ? " · " + esc(p.documento) : ""}
+    <small>${edad !== null ? Math.floor(edad) + " años · " : ""}${p.sexo === "M" ? "Hombre" : p.sexo === "F" ? "Mujer" : "sexo sin registrar"}${ev ? " · evaluación del " + fechaLarga(ev.fecha) : " · sin evaluación abierta"}</small>`;
+}
+
+function refrescarTodo() {
+  const p = db.pacientes[pacActual];
+  document.getElementById("bloquePaciente").style.display = p ? "" : "none";
+  if (p) document.querySelectorAll("[data-p]").forEach((el) => { el.value = p[el.dataset.p] ?? (el.dataset.p === "afro" ? "0" : ""); });
+  const ev = db.evaluaciones[evalActual];
+  document.getElementById("bloqueEval").style.display = ev ? "" : "none";
+  if (ev) document.querySelectorAll("[data-e]").forEach((el) => { el.value = ev[el.dataset.e] ?? ""; });
+  renderListaPacientes();
+  if (p) renderEvaluaciones();
+  cargarMedidasEnTablas();
+  actualizarBarra();
+  actualizarContadorPendientes();
+  const activa = document.querySelector(".tab.activa");
+  if (activa && activa.dataset.tab === "resultados") renderResultados();
+  if (activa && activa.dataset.tab === "informe") renderInforme();
+}
+
+// =====================================================================
+//  RESULTADOS
+// =====================================================================
+function cambiarEcuacionRef() {
+  cfg.ecuacionRef = document.getElementById("ecuacionRef").value;
+  localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+  renderResultados();
+}
+function ecuacionRefId(R) {
+  const pref = cfg.ecuacionRef || "yuhasz";
+  return pref;
+}
+
+function renderResultados() {
+  const ev = db.evaluaciones[evalActual];
+  const pac = db.pacientes[pacActual];
+  if (!ev) return;
+  const R = calcular(ev, pac);
+  const V = R.V;
+
+  const faltan = [];
+  if (!pac.sexo) faltan.push("sexo");
+  if (!pac.fechaNac) faltan.push("fecha de nacimiento");
+  const pend = MEDIDAS.filter((m) => valorMedida(ev, m.id).estado !== "ok" && valorMedida(ev, m.id).estado !== "ok3").map((m) => m.n);
+  const aviso = document.getElementById("resultadosVacio");
+  const partes = [];
+  if (faltan.length) partes.push(`Faltan datos del paciente: <b>${faltan.join(", ")}</b> (necesarios para algunas ecuaciones).`);
+  if (pend.length) partes.push(`Medidas incompletas o pendientes de 3.ª toma: ${pend.join(", ")}. Los cálculos usan los valores disponibles.`);
+  aviso.style.display = partes.length ? "" : "none";
+  aviso.innerHTML = partes.join("<br>");
+
+  const t = (et, v, u, n) => `<div class="tarjeta"><div class="et">${et}</div><div class="v">${v}${u ? ` <small>${u}</small>` : ""}</div>${n ? `<div class="n">${n}</div>` : ""}</div>`;
+  document.getElementById("tarjetas").innerHTML =
+    t("Masa corporal", fmt(V.masa, 1), "kg") +
+    t("Talla", fmt(V.talla, 1), "cm") +
+    t("IMC", fmt(R.imc, 1), "kg/m²", clasificarIMC(R.imc)) +
+    t("Σ6 pliegues", fmt(R.sum6, 1), "mm", "Tri, Sub, Supra, Abd, Muslo, Pant") +
+    t("Σ8 pliegues", fmt(R.sum8, 1), "mm", "Σ6 + bíceps + cresta ilíaca") +
+    t("Edad", R.edad !== null ? fmt(R.edad, 1) : "—", "años") +
+    t("Masa ósea (Rocha)", fmt(R.masaOsea, 1), "kg", R.masaOsea !== null && V.masa ? fmt(R.masaOsea / V.masa * 100, 1) + " % de la masa corporal" : "Talla, D. biestiloideo y D. fémur");
+
+  document.getElementById("somatoTarjetas").innerHTML =
+    t("Endomorfia", fmt(R.endo, 1), "") + t("Mesomorfia", fmt(R.meso, 1), "") + t("Ectomorfia", fmt(R.ecto, 1), "");
+  document.getElementById("somatoCategoria").textContent = R.somCat ? `${fmt(R.endo, 1)} – ${fmt(R.meso, 1)} – ${fmt(R.ecto, 1)} · ${R.somCat}` : "Somatotipo incompleto: faltan medidas.";
+  document.getElementById("somatoCoord").textContent = R.somCat ? `Coordenadas: X = ecto − endo = ${fmt(R.somX, 2)}; Y = 2·meso − (endo + ecto) = ${fmt(R.somY, 2)}. Índice ponderal recíproco = ${fmt(R.ipr, 2)}.` : "";
+  const hist = evaluacionesDe(pacActual).filter((e) => e.id !== evalActual).map((e) => calcular(e, pac)).filter((r) => r.somCat);
+  dibujarSomatocarta(document.getElementById("somatocarta"), R, hist);
+
+  document.getElementById("tablaProporciones").innerHTML = `<thead><tr><th>Variable</th><th class="num">Valor</th><th>Cálculo / nota</th></tr></thead><tbody>
+    <tr><td>Perímetro de brazo relajado corregido</td><td class="num">${fmt(R.brazoCorr, 1)} cm</td><td>Brazo relajado − π × tríceps/10 (estimación del área muscular)</td></tr>
+    <tr><td>Perímetro de pantorrilla corregido</td><td class="num">${fmt(R.pantCorr, 1)} cm</td><td>Pantorrilla − π × pliegue de pantorrilla/10</td></tr>
+    <tr><td>Índice cintura/cadera</td><td class="num">${fmt(R.icc, 2)}</td><td>Cintura mínima / glúteo</td></tr>
+    <tr><td>Índice cintura/talla</td><td class="num">${fmt(R.ict, 2)}</td><td>Riesgo cardiometabólico aumentado ≥ 0,50</td></tr>
+    <tr><td>Índice córmico</td><td class="num">${fmt(R.cormico, 1)} %</td><td>Talla sentado / talla × 100 ${R.cormico !== null ? "(" + clasificarCormico(R.cormico, pac.sexo) + ")" : ""}</td></tr>
+    <tr><td>Envergadura relativa</td><td class="num">${fmt(R.envRel, 1)} %</td><td>Envergadura / talla × 100; diferencia ${R.envDif !== null ? (R.envDif >= 0 ? "+" : "") + fmt(R.envDif, 1) + " cm" : "—"}</td></tr>
+    <tr><td>Índice ponderal recíproco</td><td class="num">${fmt(R.ipr, 2)}</td><td>Talla / ∛masa</td></tr></tbody>`;
+
+  document.getElementById("tablaPhantom").innerHTML = `<thead><tr><th>Variable</th><th class="num">Z</th><th>−4 · 0 · +4</th></tr></thead><tbody>` +
+    R.phantom.map((p) => {
+      if (p.z === null) return `<tr><td>${p.nombre}</td><td class="num">—</td><td></td></tr>`;
+      const z = Math.max(-4, Math.min(4, p.z));
+      const izq = z < 0 ? 50 + z * 12.5 : 50, ancho = Math.abs(z) * 12.5;
+      return `<tr><td>${p.nombre}</td><td class="num">${p.z >= 0 ? "+" : ""}${fmt(p.z, 2)}</td>
+        <td><div class="zbar"><div class="eje"></div><div class="b" style="left:${izq}%;width:${ancho}%;background:${p.z >= 0 ? "#0e6e76" : "#d08a3c"}"></div></div></td></tr>`;
+    }).join("") + "</tbody>";
+
+  const sel = document.getElementById("ecuacionRef");
+  const ref = ecuacionRefId(R);
+  sel.innerHTML = ECUACIONES.map((e) => `<option value="${e.id}" ${e.id === ref ? "selected" : ""}>${e.nombre}</option>`).join("");
+  document.getElementById("tablaGrasa").innerHTML = `<thead><tr><th>Ecuación</th><th>Sitios</th><th class="num">Densidad</th><th class="num">% grasa</th><th class="num">Masa grasa</th><th class="num">Masa libre de grasa</th></tr></thead><tbody>` +
+    ECUACIONES.map((e) => {
+      const g = R.grasa[e.id];
+      const mg = g.pct !== null && V.masa !== null ? V.masa * g.pct / 100 : null;
+      return `<tr class="${e.id === ref ? "sel" : ""}"><td>${e.nombre}<br><small style="color:#777">${e.pob}</small></td><td><small>${e.sitios}</small></td>
+        <td class="num">${g.D ? fmt(g.D, 4) : "—"}</td>
+        <td class="num">${g.pct !== null ? fmt(g.pct, 1) + " %" : `<small style="color:#999">${g.falta}</small>`}</td>
+        <td class="num">${mg !== null ? fmt(mg, 1) + " kg" : "—"}</td><td class="num">${mg !== null ? fmt(V.masa - mg, 1) + " kg" : "—"}</td></tr>`;
+    }).join("") + "</tbody>";
+
+  // Calidad
+  const filas = MEDIDAS.map((m) => ({ m, r: valorMedida(ev, m.id) })).filter((x) => x.r.temRel !== null);
+  const media = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null);
+  const temP = media(filas.filter((x) => x.m.t === "pliegue").map((x) => x.r.temRel));
+  const temO = media(filas.filter((x) => x.m.t === "otra").map((x) => x.r.temRel));
+  document.getElementById("tablaCalidad").innerHTML = `<thead><tr><th>Medida</th><th class="num">1.ª</th><th class="num">2.ª</th><th class="num">3.ª</th><th class="num">Dif. %</th><th class="num">ETM</th><th class="num">ETM %</th></tr></thead><tbody>` +
+    filas.map(({ m, r }) => {
+      const tm = ev.m[m.id] || [];
+      return `<tr><td>${m.n}</td><td class="num">${esc(tm[0] || "")}</td><td class="num">${esc(tm[1] || "")}</td><td class="num">${esc(tm[2] || "")}</td>
+      <td class="num">${r.necesita3 ? `<span class="badge ${r.estado === "ok3" ? "pend" : "alerta"}">${fmt(r.dif, 1)}</span>` : fmt(r.dif, 1)}</td>
+      <td class="num">${fmt(r.tem, 2)} ${m.u}</td><td class="num">${fmt(r.temRel, 2)}</td></tr>`;
+    }).join("") + `</tbody>`;
+  document.getElementById("notaCalidad").innerHTML =
+    `ETM relativo medio de esta evaluación: <b>pliegues ${temP !== null ? fmt(temP, 2) + " %" : "—"}</b> · <b>resto ${temO !== null ? fmt(temO, 2) + " %" : "—"}</b>. ` +
+    `ETM = √(Σd²/2n) con las dos primeras tomas (aquí n = 1 por medida); ETM % = ETM / media × 100. En general se acepta un ETM ≤ 5 % en pliegues y < 2 % en el resto de las medidas (Esparza, 1993). ` +
+    `Ojo: el ETM de un solo evaluado es orientativo; el ETM del evaluador se calcula con mediciones repetidas en al menos 20 sujetos.`;
+
+  renderHistorial(R);
+}
+
+function clasificarIMC(imc) {
+  if (imc === null) return "";
+  if (imc < 18.5) return "Bajo peso (OMS)";
+  if (imc < 25) return "Normal (OMS)";
+  if (imc < 30) return "Sobrepeso (OMS)";
+  return "Obesidad (OMS)";
+}
+function clasificarCormico(ic, sexo) {
+  // Ross y Ward (1984), citados en la literatura ISAK
+  const lim = sexo === "F" ? [52, 54] : [51, 53];
+  if (ic < lim[0]) return "braquicórmico (tronco relativamente corto)";
+  if (ic <= lim[1]) return "metriocórmico";
+  return "macrocórmico (tronco relativamente largo)";
+}
+
+function renderHistorial() {
+  const pac = db.pacientes[pacActual];
+  const evs = evaluacionesDe(pacActual);
+  const ref = cfg.ecuacionRef || "yuhasz";
+  const nomRef = ECUACIONES.find((e) => e.id === ref).nombre.split(" (")[0];
+  let prev = null;
+  const delta = (a, b, d) => (a !== null && b !== null ? `<br><small style="color:${a - b > 0 ? "#b3261e" : "#2e7d3b"}">${a - b >= 0 ? "+" : ""}${fmt(a - b, d)}</small>` : "");
+  const filas = evs.map((e) => {
+    const R = calcular(e, pac);
+    const g = R.grasa[ref].pct;
+    const fila = `<tr class="${e.id === evalActual ? "sel" : ""}"><td>${fechaLarga(e.fecha)}</td>
+      <td class="num">${fmt(R.V.masa, 1)}${prev ? delta(R.V.masa, prev.V.masa, 1) : ""}</td>
+      <td class="num">${fmt(R.sum6, 1)}${prev ? delta(R.sum6, prev.sum6, 1) : ""}</td>
+      <td class="num">${fmt(R.sum8, 1)}${prev ? delta(R.sum8, prev.sum8, 1) : ""}</td>
+      <td class="num">${fmt(g, 1)}${prev ? delta(g, prev.grasa[ref].pct, 1) : ""}</td>
+      <td class="num">${fmt(R.brazoCorr, 1)}</td>
+      <td class="num">${fmt(R.V.cintura, 1)}</td>
+      <td>${R.somCat ? `${fmt(R.endo, 1)}–${fmt(R.meso, 1)}–${fmt(R.ecto, 1)}` : "—"}</td></tr>`;
+    prev = R;
+    return fila;
+  });
+  document.getElementById("tablaHistorial").innerHTML = `<thead><tr><th>Fecha</th><th class="num">Masa (kg)</th><th class="num">Σ6 (mm)</th><th class="num">Σ8 (mm)</th><th class="num">% grasa ${esc(nomRef)}</th><th class="num">Brazo corr. (cm)</th><th class="num">Cintura (cm)</th><th>Somatotipo</th></tr></thead><tbody>${filas.join("")}</tbody>`;
+}
+
+// ---------- Somatocarta ----------
+function dibujarSomatocarta(canvas, R, historial) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  // Escala: 1 unidad de X = √3 unidades de Y, para que el triángulo de referencia sea equilátero
+  const yMin = -10, yMax = 16;
+  const sy = (H - 60) / (yMax - yMin);
+  const sx = sy * Math.sqrt(3);
+  const cx = W / 2, cy = 30 + yMax * sy;
+  const P = (x, y) => [cx + x * sx, cy - y * sy];
+
+  // Rejilla
+  ctx.strokeStyle = "#eef0ee"; ctx.lineWidth = 1;
+  for (let y = yMin; y <= yMax; y += 2) { const [a, b] = P(-12, y); const [c] = P(12, y); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, b); ctx.stroke(); }
+  for (let x = -10; x <= 10; x += 2) { const [a, b] = P(x, yMin); const [, d] = P(x, yMax); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a, d); ctx.stroke(); }
+  // Ejes
+  ctx.strokeStyle = "#c9cfcc"; ctx.lineWidth = 1.5;
+  let [a, b] = P(-12, 0), [c, d] = P(12, 0);
+  ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+  [a, b] = P(0, yMin); [c, d] = P(0, yMax);
+  ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
+
+  // Triángulo de Reuleaux con vértices en 7-1-1, 1-7-1 y 1-1-7
+  const vEndo = [-6, -6], vMeso = [0, 12], vEcto = [6, -6];
+  ctx.strokeStyle = "#0e6e76"; ctx.lineWidth = 2;
+  const lado = Math.hypot((vMeso[0] - vEndo[0]) * sx, (vMeso[1] - vEndo[1]) * sy);
+  ctx.beginPath();
+  { const [ox, oy] = P(...vEcto), [x1, y1] = P(...vEndo), [x2, y2] = P(...vMeso); arcoCorto(ctx, ox, oy, lado, x1, y1, x2, y2); }
+  { const [ox, oy] = P(...vEndo), [x1, y1] = P(...vMeso), [x2, y2] = P(...vEcto); arcoCorto(ctx, ox, oy, lado, x1, y1, x2, y2); }
+  { const [ox, oy] = P(...vMeso), [x1, y1] = P(...vEcto), [x2, y2] = P(...vEndo); arcoCorto(ctx, ox, oy, lado, x1, y1, x2, y2); }
+  // Líneas desde el centro
+  ctx.setLineDash([5, 5]); ctx.strokeStyle = "#9fb8b5"; ctx.lineWidth = 1.2;
+  [vEndo, vMeso, vEcto].forEach((v) => { const [o1, o2] = P(0, 0), [p1, p2] = P(...v); ctx.beginPath(); ctx.moveTo(o1, o2); ctx.lineTo(p1, p2); ctx.stroke(); });
+  ctx.setLineDash([]);
+
+  // Rótulos
+  ctx.fillStyle = "#002d4f"; ctx.font = "bold 22px Segoe UI, Arial"; ctx.textAlign = "center";
+  [a, b] = P(...vMeso); ctx.fillText("MESOMORFIA", a, b - 8);
+  [a, b] = P(...vEndo); ctx.textAlign = "left"; ctx.fillText("ENDOMORFIA", 8, b + 34);
+  [a, b] = P(...vEcto); ctx.textAlign = "right"; ctx.fillText("ECTOMORFIA", W - 8, b + 34);
+  ctx.font = "15px Segoe UI, Arial"; ctx.fillStyle = "#888"; ctx.textAlign = "left";
+  for (let y = yMin; y <= yMax; y += 4) { const [, yy] = P(0, y); ctx.fillText(String(y), 6, yy + 5); }
+  ctx.textAlign = "center";
+  for (let x = -8; x <= 8; x += 4) { const [xx] = P(x, 0); ctx.fillText(String(x), xx, H - 8); }
+
+  // Puntos
+  const puntos = historial.filter((r) => r.somCat).map((r) => P(r.somX, r.somY));
+  if (R && R.somCat) puntos.push(P(R.somX, R.somY));
+  if (puntos.length > 1) {
+    ctx.strokeStyle = "#9aa3a0"; ctx.lineWidth = 1.5; ctx.beginPath();
+    puntos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+  }
+  historial.filter((r) => r.somCat).forEach((r) => {
+    const [x, y] = P(r.somX, r.somY);
+    ctx.fillStyle = "#b5bbb8"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 2 * Math.PI); ctx.fill();
+  });
+  if (R && R.somCat) {
+    const [x, y] = P(R.somX, R.somY);
+    ctx.fillStyle = "#002d4f"; ctx.beginPath(); ctx.arc(x, y, 11, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+  }
+}
+// Arco de radio r centrado en (ox,oy) entre dos puntos, por el camino corto
+function arcoCorto(ctx, ox, oy, r, x1, y1, x2, y2) {
+  let a1 = Math.atan2(y1 - oy, x1 - ox), a2 = Math.atan2(y2 - oy, x2 - ox);
+  let d = a2 - a1;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  ctx.beginPath(); ctx.arc(ox, oy, r, a1, a1 + d, d < 0); ctx.stroke();
+}
+
+// =====================================================================
+//  INFORME (pantalla)
+// =====================================================================
+function renderInforme() {
+  const ev = db.evaluaciones[evalActual], pac = db.pacientes[pacActual];
+  if (!ev) return;
+  const R = calcular(ev, pac), V = R.V;
+  const ref = cfg.ecuacionRef || "yuhasz";
+  const eq = ECUACIONES.find((e) => e.id === ref);
+  const g = R.grasa[ref];
+  const kv = (pares) => `<div class="kv">${pares.map(([k, v]) => `<div><b>${k}:</b> ${v}</div>`).join("")}</div>`;
+  const val = (id) => (V[id] !== null ? `${fmt(V[id], MED[id].u === "mm" ? 1 : 1)} ${MED[id].u}` : "—");
+  const grupo = (g) => kv(MEDIDAS.filter((m) => m.g === g).map((m) => [m.n, val(m.id)]));
+  const mg = g.pct !== null && V.masa !== null ? V.masa * g.pct / 100 : null;
+  document.getElementById("informeVista").innerHTML = `
+    <h4>Datos del evaluado</h4>
+    ${kv([["Nombre", esc(pac.nombre) || "—"], ["Documento", esc(pac.documento) || "—"], ["Edad", R.edad !== null ? fmt(R.edad, 1) + " años" : "—"],
+      ["Sexo", pac.sexo === "M" ? "Hombre" : pac.sexo === "F" ? "Mujer" : "—"], ["Deporte", esc([pac.deporte, pac.modalidad].filter(Boolean).join(" · ")) || "—"],
+      ["Fecha de evaluación", fechaLarga(ev.fecha) + (ev.hora ? " · " + esc(ev.hora) : "")], ["Evaluador(a)", esc(ev.evaluador) || "—"]])}
+    <h4>Medidas básicas</h4>${grupo("basicas")}
+    <h4>Pliegues cutáneos</h4>${grupo("pliegues")}
+    ${kv([["Σ6 pliegues", R.sum6 !== null ? fmt(R.sum6, 1) + " mm" : "—"], ["Σ8 pliegues", R.sum8 !== null ? fmt(R.sum8, 1) + " mm" : "—"]])}
+    <h4>Perímetros</h4>${grupo("perimetros")}
+    <h4>Diámetros</h4>${grupo("diametros")}
+    <h4>Índices</h4>
+    ${kv([["IMC", R.imc !== null ? fmt(R.imc, 1) + " kg/m² (" + clasificarIMC(R.imc) + ")" : "—"], ["Cintura/talla", fmt(R.ict, 2)], ["Cintura/cadera", fmt(R.icc, 2)],
+      ["Brazo relajado corregido", R.brazoCorr !== null ? fmt(R.brazoCorr, 1) + " cm" : "—"], ["Pantorrilla corregida", R.pantCorr !== null ? fmt(R.pantCorr, 1) + " cm" : "—"],
+      ["Índice córmico", R.cormico !== null ? fmt(R.cormico, 1) + " %" : "—"], ["Envergadura relativa", R.envRel !== null ? fmt(R.envRel, 1) + " %" : "—"],
+      ["Masa ósea (Rocha)", R.masaOsea !== null ? fmt(R.masaOsea, 1) + " kg" : "—"]])}
+    <h4>Somatotipo (Heath-Carter)</h4>
+    ${kv([["Somatotipo", R.somCat ? `${fmt(R.endo, 1)} – ${fmt(R.meso, 1)} – ${fmt(R.ecto, 1)}` : "—"], ["Clasificación", R.somCat || "—"],
+      ["Coordenadas X / Y", R.somCat ? `${fmt(R.somX, 2)} / ${fmt(R.somY, 2)}` : "—"]])}
+    <h4>Composición corporal estimada</h4>
+    ${kv([["Ecuación", eq.nombre], ["% grasa", g.pct !== null ? fmt(g.pct, 1) + " %" : "— (" + g.falta + ")"],
+      ["Masa grasa", mg !== null ? fmt(mg, 1) + " kg" : "—"], ["Masa libre de grasa", mg !== null ? fmt(V.masa - mg, 1) + " kg" : "—"]])}
+    ${ev.notas ? `<h4>Observaciones</h4><p style="margin:4px 0;white-space:pre-wrap;">${esc(ev.notas)}</p>` : ""}`;
+}
+
+// =====================================================================
+//  FIRMA DEL EVALUADOR
+// =====================================================================
+const canvasFirma = document.getElementById("firmaEvaluador");
+const ctxFirma = canvasFirma.getContext("2d");
+let dibujando = false, firmaModificada = false;
+function ajustarCanvasFirma() {
+  const r = canvasFirma.getBoundingClientRect();
+  if (!r.width) return;
+  const ratio = window.devicePixelRatio || 1;
+  const w = Math.round(r.width * ratio), h = Math.round(r.height * ratio);
+  if (canvasFirma.width === w && canvasFirma.height === h) return;
+  canvasFirma.width = w; canvasFirma.height = h;
+  ctxFirma.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctxFirma.lineWidth = 2; ctxFirma.lineCap = "round"; ctxFirma.strokeStyle = "#111";
+  const guardada = localStorage.getItem(CLAVE_FIRMA);
+  if (guardada) { const img = new Image(); img.onload = () => ctxFirma.drawImage(img, 0, 0, r.width, r.height); img.src = guardada; }
+}
+function posFirma(e) {
+  const r = canvasFirma.getBoundingClientRect();
+  const p = e.touches ? e.touches[0] : e;
+  return { x: p.clientX - r.left, y: p.clientY - r.top };
+}
+function iniFirma(e) { dibujando = true; firmaModificada = true; const p = posFirma(e); ctxFirma.beginPath(); ctxFirma.moveTo(p.x, p.y); e.preventDefault(); }
+function movFirma(e) { if (!dibujando) return; const p = posFirma(e); ctxFirma.lineTo(p.x, p.y); ctxFirma.stroke(); e.preventDefault(); }
+function finFirma() { if (dibujando && firmaModificada) guardarFirma(true); dibujando = false; }
+canvasFirma.addEventListener("mousedown", iniFirma); canvasFirma.addEventListener("mousemove", movFirma);
+window.addEventListener("mouseup", finFirma);
+canvasFirma.addEventListener("touchstart", iniFirma, { passive: false }); canvasFirma.addEventListener("touchmove", movFirma, { passive: false });
+canvasFirma.addEventListener("touchend", finFirma);
+function limpiarFirma() { ctxFirma.clearRect(0, 0, canvasFirma.width, canvasFirma.height); localStorage.removeItem(CLAVE_FIRMA); }
+function guardarFirma(silencioso) { localStorage.setItem(CLAVE_FIRMA, canvasFirma.toDataURL("image/png")); if (!silencioso) toast("Firma guardada en este equipo"); }
+function firmaVacia() {
+  const d = ctxFirma.getImageData(0, 0, canvasFirma.width, canvasFirma.height).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
+  return true;
+}
+
+// =====================================================================
+//  PDF
+// =====================================================================
+async function cargarImagenComoDataURL(ruta) {
+  try {
+    const res = await fetch(ruta); if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((ok) => { const l = new FileReader(); l.onloadend = () => ok(l.result); l.readAsDataURL(blob); });
+  } catch (e) { return null; }
+}
+function dimensionesImagen(dataUrl) {
+  return new Promise((ok) => { const i = new Image(); i.onload = () => ok({ ancho: i.naturalWidth, alto: i.naturalHeight }); i.onerror = () => ok(null); i.src = dataUrl; });
+}
+function sanitizarNombreArchivo(t) {
+  return ((t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "")) || "sin_nombre";
+}
+const PDF_TEAL = [14, 110, 118], PDF_AZUL = [0, 45, 79], PDF_GRIS = [110, 110, 110];
+const SW = 58, MX2 = SW + 10, AU2 = 210 - MX2 - 12;
+
+async function descargarPDF() {
+  const ev = db.evaluaciones[evalActual], pac = db.pacientes[pacActual];
+  if (!ev) return;
+  if (!window.jspdf) { toast("No se pudo cargar la librería de PDF (abre la página desde el servidor web)", true); return; }
+  const R = calcular(ev, pac), V = R.V;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const logo = await cargarImagenComoDataURL("logo-pdf.png");
+  const dimLogo = logo ? await dimensionesImagen(logo) : null;
+
+  const sidebar = () => {
+    doc.setFillColor(236, 246, 246); doc.rect(0, 0, SW, 297, "F");
+    doc.setDrawColor(197, 224, 222); doc.setLineWidth(0.6); doc.line(SW, 0, SW, 297);
+    if (logo) { const w = 38, h = dimLogo ? w * dimLogo.alto / dimLogo.ancho : w * 0.35; doc.addImage(logo, "PNG", 10, 16, w, h); }
+    let sy = 52;
+    const et = (t) => { doc.setFont(undefined, "bold"); doc.setFontSize(7.2); doc.setTextColor(...PDF_AZUL); doc.text(t.toUpperCase(), 9, sy); sy += 5; };
+    const ln = (arr, tam, col) => { doc.setFont(undefined, "normal"); doc.setFontSize(tam); doc.setTextColor(...col); arr.forEach((l) => { const w = doc.splitTextToSize(l, SW - 17); doc.text(w, 9, sy); sy += w.length * 4.6; }); };
+    et(pac.sexo === "M" ? "Evaluado" : pac.sexo === "F" ? "Evaluada" : "Evaluado/a");
+    doc.setFont(undefined, "bold"); doc.setFontSize(13); doc.setTextColor(22, 32, 42);
+    const nl = doc.splitTextToSize(pac.nombre || "-", SW - 17); doc.text(nl, 9, sy); sy += nl.length * 5.8 + 1;
+    ln([`Doc. ${pac.documento || "-"}`, `${R.edad !== null ? Math.floor(R.edad) : "-"} años · ${pac.sexo === "M" ? "Hombre" : pac.sexo === "F" ? "Mujer" : "-"}`], 8.6, [60, 66, 62]);
+    sy += 6; et("Deporte"); ln([[pac.deporte, pac.modalidad].filter(Boolean).join(" · ") || "-", pac.nivel || ""].filter(Boolean), 8.2, [22, 32, 42]);
+    sy += 5; et("Fecha"); ln([fechaLarga(ev.fecha) + (ev.hora ? " · " + ev.hora : "")], 8.6, [22, 32, 42]);
+    sy += 5; et("Evaluador(a)"); ln([ev.evaluador || "-"].concat(ev.rm ? [ev.rm] : []), 8.4, [22, 32, 42]);
+    if (ev.lugar) { sy += 5; et("Lugar"); ln([ev.lugar], 8.2, [22, 32, 42]); }
+    doc.setTextColor(0, 0, 0);
+  };
+  const titulo = (t, y) => {
+    doc.setFillColor(...PDF_AZUL); doc.roundedRect(MX2, y, AU2, 6.4, 1, 1, "F");
+    doc.setTextColor(255, 255, 255); doc.setFontSize(8.4); doc.setFont(undefined, "bold");
+    doc.text(t.toUpperCase(), MX2 + 3, y + 4.5); doc.setFont(undefined, "normal"); doc.setTextColor(0, 0, 0);
+    return y + 10;
+  };
+  let y = 0;
+  const asegurar = (h) => { if (y + h > 283) { doc.addPage(); sidebar(); y = 20; } };
+  // Tabla de medidas: nombre | 1.ª | 2.ª | 3.ª | final
+  const tablaMedidas = (g) => {
+    const cols = [MX2, MX2 + 56, MX2 + 72, MX2 + 88, MX2 + 104];
+    doc.setFontSize(7.2); doc.setTextColor(...PDF_GRIS); doc.setFont(undefined, "bold");
+    ["Medida", "1.ª", "2.ª", "3.ª", "Valor final"].forEach((h, i) => doc.text(h, cols[i], y));
+    doc.setFont(undefined, "normal"); doc.setTextColor(0, 0, 0); y += 4.6;
+    MEDIDAS.filter((m) => m.g === g).forEach((m) => {
+      asegurar(5);
+      const tm = (ev.m && ev.m[m.id]) || [];
+      const r = valorMedida(ev, m.id);
+      doc.setFontSize(8.3);
+      doc.text(`${m.n} (${m.u})`, cols[0], y);
+      [0, 1, 2].forEach((i) => doc.text(tm[i] ? String(tm[i]).replace(".", ",") : "", cols[i + 1], y));
+      doc.setFont(undefined, "bold"); doc.text(r.v !== null ? fmt(r.v, 1) : "-", cols[4], y);
+      if (r.estado === "falta3") { doc.setTextColor(179, 38, 30); doc.text("falta 3.ª toma", cols[4] + 14, y); doc.setTextColor(0, 0, 0); }
+      doc.setFont(undefined, "normal");
+      doc.setDrawColor(235, 238, 236); doc.setLineWidth(0.2); doc.line(MX2, y + 1.6, MX2 + AU2, y + 1.6);
+      y += 5;
+    });
+    y += 3;
+  };
+  const pares = (arr) => {
+    doc.setFontSize(8.4);
+    arr.forEach(([k, v]) => {
+      asegurar(5);
+      doc.setFont(undefined, "bold"); const e = k + ": "; doc.text(e, MX2, y);
+      const w = doc.getTextWidth(e); doc.setFont(undefined, "normal");
+      const ls = doc.splitTextToSize(String(v ?? "-"), AU2 - w); doc.text(ls, MX2 + w, y); y += ls.length * 4.8;
+    });
+    y += 2;
+  };
+
+  sidebar();
+  doc.setFont(undefined, "bold"); doc.setFontSize(16.5); doc.setTextColor(30, 34, 32);
+  doc.text("Informe antropométrico", MX2, 24);
+  doc.setFont(undefined, "normal"); doc.setFontSize(9.3); doc.setTextColor(...PDF_GRIS);
+  doc.text("Perfil restringido ISAK — nivel 1", MX2, 30.5);
+  y = 40;
+
+  y = titulo("Medidas básicas", y); tablaMedidas("basicas");
+  asegurar(20); y = titulo("Pliegues cutáneos", y); tablaMedidas("pliegues");
+  pares([["Σ6 pliegues", R.sum6 !== null ? fmt(R.sum6, 1) + " mm" : "-"], ["Σ8 pliegues", R.sum8 !== null ? fmt(R.sum8, 1) + " mm" : "-"]]);
+  asegurar(20); y = titulo("Perímetros", y); tablaMedidas("perimetros");
+  asegurar(20); y = titulo("Diámetros óseos", y); tablaMedidas("diametros");
+
+  asegurar(40); y = titulo("Índices y proporcionalidad", y);
+  pares([
+    ["IMC", R.imc !== null ? `${fmt(R.imc, 1)} kg/m² (${clasificarIMC(R.imc)})` : "-"],
+    ["Índice cintura/talla", fmt(R.ict, 2)], ["Índice cintura/cadera", fmt(R.icc, 2)],
+    ["Perímetro de brazo relajado corregido", R.brazoCorr !== null ? fmt(R.brazoCorr, 1) + " cm" : "-"],
+    ["Perímetro de pantorrilla corregido", R.pantCorr !== null ? fmt(R.pantCorr, 1) + " cm" : "-"],
+    ["Índice córmico", R.cormico !== null ? `${fmt(R.cormico, 1)} % (${clasificarCormico(R.cormico, pac.sexo)})` : "-"],
+    ["Envergadura relativa", R.envRel !== null ? `${fmt(R.envRel, 1)} %` : "-"],
+    ["Masa ósea (Rocha, 1975)", R.masaOsea !== null ? `${fmt(R.masaOsea, 1)} kg` : "-"],
+  ]);
+
+  // Phantom
+  if (R.phantom.some((p) => p.z !== null)) {
+    asegurar(30); y = titulo("Proporcionalidad — puntuaciones Z del Phantom", y);
+    const x0 = MX2 + 52, mitad = x0 + 30;
+    R.phantom.forEach((p) => {
+      if (p.z === null) return;
+      asegurar(4.6);
+      doc.setFontSize(7.8); doc.setTextColor(0, 0, 0); doc.text(p.nombre, MX2, y);
+      doc.text((p.z >= 0 ? "+" : "") + fmt(p.z, 2), MX2 + 40, y);
+      const z = Math.max(-4, Math.min(4, p.z));
+      doc.setFillColor(241, 243, 242); doc.rect(x0, y - 2.6, 60, 3, "F");
+      if (p.z >= 0) doc.setFillColor(...PDF_TEAL); else doc.setFillColor(208, 138, 60);
+      doc.rect(z >= 0 ? mitad : mitad + z * 7.5, y - 2.6, Math.abs(z) * 7.5, 3, "F");
+      doc.setDrawColor(150, 150, 150); doc.setLineWidth(0.2); doc.line(mitad, y - 3.2, mitad, y + 0.9);
+      y += 4.3;
+    });
+    y += 3;
+  }
+
+  // Somatotipo con somatocarta
+  asegurar(78); y = titulo("Somatotipo antropométrico de Heath-Carter", y);
+  const yS = y;
+  pares([
+    ["Endomorfia", fmt(R.endo, 1)], ["Mesomorfia", fmt(R.meso, 1)], ["Ectomorfia", fmt(R.ecto, 1)],
+    ["Clasificación", R.somCat || "Incompleto"], ["Coordenadas X / Y", R.somCat ? `${fmt(R.somX, 2)} / ${fmt(R.somY, 2)}` : "-"],
+  ]);
+  const off = document.createElement("canvas"); off.width = 840; off.height = 760;
+  const hist = evaluacionesDe(pacActual).filter((e) => e.id !== evalActual).map((e) => calcular(e, pac)).filter((r) => r.somCat);
+  dibujarSomatocarta(off, R, hist);
+  const anchoSC = 62, altoSC = anchoSC * 760 / 840;
+  doc.addImage(off.toDataURL("image/png"), "PNG", MX2 + AU2 - anchoSC, yS - 2, anchoSC, altoSC);
+  y = Math.max(y, yS + altoSC + 2);
+
+  // Composición corporal
+  asegurar(50); y = titulo("Composición corporal estimada (% de grasa)", y);
+  const ref = cfg.ecuacionRef || "yuhasz";
+  doc.setFontSize(7.2); doc.setTextColor(...PDF_GRIS); doc.setFont(undefined, "bold");
+  const cg = [MX2, MX2 + 76, MX2 + 92, MX2 + 112];
+  ["Ecuación", "% grasa", "Masa grasa", "M. libre de grasa"].forEach((h, i) => doc.text(h, cg[i], y));
+  doc.setFont(undefined, "normal"); doc.setTextColor(0, 0, 0); y += 4.6;
+  ECUACIONES.forEach((e) => {
+    const g = R.grasa[e.id];
+    if (g.pct === null) return;
+    asegurar(5);
+    const mg = V.masa !== null ? V.masa * g.pct / 100 : null;
+    doc.setFontSize(8.2); doc.setFont(undefined, e.id === ref ? "bold" : "normal");
+    doc.text(e.nombre + (e.id === ref ? " *" : ""), cg[0], y);
+    doc.text(fmt(g.pct, 1) + " %", cg[1], y);
+    doc.text(mg !== null ? fmt(mg, 1) + " kg" : "-", cg[2], y);
+    doc.text(mg !== null ? fmt(V.masa - mg, 1) + " kg" : "-", cg[3], y);
+    y += 4.9;
+  });
+  doc.setFont(undefined, "normal"); doc.setFontSize(7); doc.setTextColor(...PDF_GRIS);
+  asegurar(10);
+  const notaG = doc.splitTextToSize("* Ecuación de referencia. Las ecuaciones de densidad se convierten con Siri. El % de grasa es una estimación dependiente de la ecuación; para el seguimiento se recomienda usar la sumatoria de pliegues.", AU2);
+  doc.text(notaG, MX2, y + 1); y += notaG.length * 3.4 + 4; doc.setTextColor(0, 0, 0);
+
+  // Historial
+  const evs = evaluacionesDe(pacActual);
+  if (evs.length > 1) {
+    asegurar(20 + evs.length * 5); y = titulo("Evolución", y);
+    const ch = [MX2, MX2 + 24, MX2 + 44, MX2 + 64, MX2 + 84, MX2 + 104];
+    doc.setFontSize(7.2); doc.setTextColor(...PDF_GRIS); doc.setFont(undefined, "bold");
+    ["Fecha", "Masa (kg)", "Σ6 (mm)", "Σ8 (mm)", "% grasa", "Somatotipo"].forEach((h, i) => doc.text(h, ch[i], y));
+    doc.setFont(undefined, "normal"); doc.setTextColor(0, 0, 0); y += 4.6;
+    evs.forEach((e) => {
+      asegurar(5);
+      const r = calcular(e, pac);
+      doc.setFontSize(8.2); doc.setFont(undefined, e.id === evalActual ? "bold" : "normal");
+      [fechaLarga(e.fecha), fmt(r.V.masa, 1), fmt(r.sum6, 1), fmt(r.sum8, 1), fmt(r.grasa[ref].pct, 1), r.somCat ? `${fmt(r.endo, 1)}-${fmt(r.meso, 1)}-${fmt(r.ecto, 1)}` : "-"]
+        .forEach((t, i) => doc.text(t, ch[i], y));
+      y += 4.9;
+    });
+    doc.setFont(undefined, "normal"); y += 3;
+  }
+
+  if (ev.notas) {
+    asegurar(20); y = titulo("Observaciones", y);
+    doc.setFontSize(8.4); const ls = doc.splitTextToSize(ev.notas, AU2); asegurar(ls.length * 4.4); doc.text(ls, MX2, y); y += ls.length * 4.4 + 4;
+  }
+
+  // Firma
+  asegurar(34);
+  if (!firmaVacia()) {
+    const ratio = canvasFirma.height / canvasFirma.width;
+    const w = 55, h = Math.min(w * ratio, 24);
+    doc.addImage(canvasFirma.toDataURL("image/png"), "PNG", MX2, y, h / ratio, h);
+    y += h + 1;
+  } else y += 16;
+  doc.setDrawColor(120, 120, 120); doc.setLineWidth(0.3); doc.line(MX2, y, MX2 + 60, y);
+  doc.setFontSize(8); doc.text("Firma del evaluador", MX2, y + 4.2);
+  if (ev.evaluador) doc.text(ev.evaluador + (ev.rm ? " · " + ev.rm : ""), MX2, y + 8.4);
+
+  doc.save(`informe_antropometrico_ISAK_${sanitizarNombreArchivo(pac.nombre)}_${(ev.fecha || "").replaceAll("-", "")}.pdf`);
+}
+
+// CSV de la evaluación (una fila por medida)
+function descargarCSV() {
+  const ev = db.evaluaciones[evalActual], pac = db.pacientes[pacActual];
+  if (!ev) return;
+  const R = calcular(ev, pac);
+  const filas = [["Paciente", pac.nombre], ["Documento", pac.documento], ["Fecha", ev.fecha], [], ["Medida", "Unidad", "Toma 1", "Toma 2", "Toma 3", "Valor final"]];
+  MEDIDAS.forEach((m) => { const tm = (ev.m && ev.m[m.id]) || []; const r = valorMedida(ev, m.id); filas.push([m.n, m.u, tm[0] || "", tm[1] || "", tm[2] || "", r.v !== null ? r.v.toFixed(2) : ""]); });
+  filas.push([], ["Σ6 pliegues (mm)", R.sum6 !== null ? R.sum6.toFixed(1) : ""], ["Σ8 pliegues (mm)", R.sum8 !== null ? R.sum8.toFixed(1) : ""],
+    ["Endomorfia", R.endo !== null ? R.endo.toFixed(2) : ""], ["Mesomorfia", R.meso !== null ? R.meso.toFixed(2) : ""], ["Ectomorfia", R.ecto !== null ? R.ecto.toFixed(2) : ""]);
+  ECUACIONES.forEach((e) => filas.push([`% grasa ${e.nombre}`, R.grasa[e.id].pct !== null ? R.grasa[e.id].pct.toFixed(1) : ""]));
+  const csv = "﻿" + filas.map((f) => f.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  descargarBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `antropometria_${sanitizarNombreArchivo(pac.nombre)}_${(ev.fecha || "").replaceAll("-", "")}.csv`);
+}
+function descargarBlob(blob, nombre) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+// =====================================================================
+//  SINCRONIZACIÓN CON GOOGLE SHEETS (Apps Script)
+// =====================================================================
+function pendientes() {
+  return Object.values(db.pacientes).filter((p) => !p.sinc).length + Object.values(db.evaluaciones).filter((e) => !e.sinc).length;
+}
+function actualizarContadorPendientes() {
+  const n = pendientes();
+  document.getElementById("contadorPend").textContent = n;
+  document.getElementById("btnSync").title = cfg.url ? `${n} registro(s) sin subir a Google Sheets` : "Configura primero tu Google Sheet (botón ⚙)";
+}
+function resumenEval(e) {
+  const pac = db.pacientes[e.pacienteId] || {};
+  const R = calcular(e, pac);
+  const r2 = (x) => (x !== null && Number.isFinite(x) ? Math.round(x * 100) / 100 : "");
+  const out = { masa: r2(R.V.masa), talla: r2(R.V.talla), imc: r2(R.imc), sum6: r2(R.sum6), sum8: r2(R.sum8), endo: r2(R.endo), meso: r2(R.meso), ecto: r2(R.ecto) };
+  ECUACIONES.forEach((q) => { out["grasa_" + q.id] = r2(R.grasa[q.id].pct); });
+  MEDIDAS.forEach((m) => { out[m.id] = r2(valorMedida(e, m.id).v); });
+  return out;
+}
+
+let sincronizando = false;
+async function sincronizar(silencioso) {
+  if (!cfg.url || !cfg.clave) { if (!silencioso) abrirConfig(); return; }
+  if (sincronizando) return;
+  sincronizando = true;
+  const btn = document.getElementById("btnSync");
+  btn.disabled = true; btn.firstChild.textContent = "⟳ Sincronizando… ";
+  try {
+    const pacs = Object.values(db.pacientes).filter((p) => !p.sinc);
+    const evs = Object.values(db.evaluaciones).filter((e) => !e.sinc).map((e) => ({ ...e, resumen: resumenEval(e) }));
+    const enviados = new Map([...pacs, ...evs].map((x) => [x.id, x.actualizado]));
+    const resp = await fetch(cfg.url, {
+      method: "POST",
+      body: JSON.stringify({ clave: cfg.clave, accion: "sync", pacientes: pacs, evaluaciones: evs }),
+    });
+    const data = await resp.json();
+    if (!data.ok) throw new Error(data.error || "Respuesta inválida del script");
+    // Marcar como sincronizado lo que no cambió mientras tanto
+    [...Object.values(db.pacientes), ...Object.values(db.evaluaciones)].forEach((x) => {
+      if (enviados.has(x.id) && enviados.get(x.id) === x.actualizado) x.sinc = true;
+    });
+    // Traer lo remoto (gana el más reciente)
+    let nuevos = 0;
+    const fusionar = (lista, destino) => (lista || []).forEach((r) => {
+      const l = destino[r.id];
+      if (!l || (r.actualizado || "") > (l.actualizado || "")) { delete r.resumen; r.sinc = true; destino[r.id] = r; nuevos++; }
+    });
+    fusionar(data.pacientes, db.pacientes);
+    fusionar(data.evaluaciones, db.evaluaciones);
+    guardarDB();
+    refrescarTodo();
+    toast(`Sincronizado: ${pacs.length + evs.length} subido(s), ${nuevos} actualizado(s) desde Google Sheets`);
+  } catch (err) {
+    toast("No se pudo sincronizar: " + err.message + ". Los datos siguen guardados en este equipo.", true);
+  } finally {
+    sincronizando = false;
+    btn.disabled = false; btn.firstChild.textContent = "⟳ Sincronizar ";
+  }
+}
+
+function abrirConfig() {
+  document.getElementById("cfgUrl").value = cfg.url || "";
+  document.getElementById("cfgClave").value = cfg.clave || "";
+  document.getElementById("cfgEstado").textContent = cfg.url ? "Conexión configurada en este navegador." : "Sin configurar: los datos solo están en este navegador.";
+  document.getElementById("modalConfig").classList.add("abierto");
+}
+function cerrarConfig() { document.getElementById("modalConfig").classList.remove("abierto"); }
+async function guardarConfig() {
+  cfg.url = document.getElementById("cfgUrl").value.trim();
+  cfg.clave = document.getElementById("cfgClave").value;
+  localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+  const est = document.getElementById("cfgEstado");
+  if (!cfg.url) { est.textContent = "Sin URL: los datos solo se guardan en este navegador."; return; }
+  est.textContent = "Probando conexión…";
+  try {
+    const r = await fetch(cfg.url, { method: "POST", body: JSON.stringify({ clave: cfg.clave, accion: "ping" }) });
+    const d = await r.json();
+    est.textContent = d.ok ? `✓ Conexión correcta con «${d.hoja || "tu hoja"}». Ya puedes sincronizar.` : "✗ " + (d.error || "Error");
+    actualizarContadorPendientes();
+  } catch (e) {
+    est.textContent = "✗ No se pudo conectar. Revisa la URL (debe terminar en /exec) y que el acceso sea «Cualquier usuario».";
+  }
+}
+
+function exportarRespaldo() {
+  const blob = new Blob([JSON.stringify({ version: 1, exportado: new Date().toISOString(), ...db }, null, 1)], { type: "application/json" });
+  const f = new Date();
+  descargarBlob(blob, `respaldo_antropometria_ISAK_${f.getFullYear()}${String(f.getMonth() + 1).padStart(2, "0")}${String(f.getDate()).padStart(2, "0")}.json`);
+}
+function importarRespaldo(input) {
+  const f = input.files[0]; if (!f) return;
+  const lector = new FileReader();
+  lector.onload = () => {
+    try {
+      const d = JSON.parse(lector.result);
+      let n = 0;
+      ["pacientes", "evaluaciones"].forEach((k) => Object.values(d[k] || {}).forEach((r) => {
+        const l = db[k][r.id];
+        if (!l || (r.actualizado || "") > (l.actualizado || "")) { r.sinc = false; db[k][r.id] = r; n++; }
+      }));
+      guardarDB(); refrescarTodo();
+      toast(`Respaldo importado: ${n} registro(s) nuevos o más recientes`);
+    } catch (e) { toast("El archivo no es un respaldo válido", true); }
+    input.value = "";
+  };
+  lector.readAsText(f);
+}
+
+// =====================================================================
+//  VARIOS
+// =====================================================================
+let tToast = null;
+function toast(msg, error) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast" + (error ? " error" : ""); t.style.display = "block";
+  clearTimeout(tToast); tToast = setTimeout(() => (t.style.display = "none"), error ? 6000 : 3000);
+}
+window.addEventListener("beforeunload", () => { clearTimeout(temporizadorGuardado); localStorage.setItem(CLAVE_DB, JSON.stringify(db)); });
+window.addEventListener("resize", () => { if (document.getElementById("panel-informe").classList.contains("activo")) ajustarCanvasFirma(); });
+
+// Inicio
+construirTablas();
+(function iniciar() {
+  try {
+    const u = JSON.parse(localStorage.getItem(CLAVE_ULTIMO) || "{}");
+    if (u.p && db.pacientes[u.p] && !db.pacientes[u.p].eliminado) {
+      pacActual = u.p;
+      evalActual = u.e && db.evaluaciones[u.e] && !db.evaluaciones[u.e].eliminado ? u.e : null;
+    }
+  } catch (e) {}
+  refrescarTodo();
+  if (pendientes() === 0) document.getElementById("estadoGuardado").textContent = "";
+})();
+</script>
+</body>
+</html>
