@@ -179,16 +179,18 @@
     table.medidas input{ min-width:54px; }
     header img.logo-personal{ height:56px; }
   }
-  /* Selector de perfil */
-  .selector-perfil{ display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:6px 0 18px; padding:10px; background:#fff;
-    border:1px solid var(--gris-borde); border-radius:12px; }
-  .selector-perfil .sp-et{ align-self:center; font-size:0.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#666; margin:0 6px 0 4px; }
-  .selector-perfil button{ flex:1; min-width:180px; display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left;
-    background:#f5f6f5; color:var(--azul-oscuro); border:2px solid transparent; border-radius:9px; padding:9px 14px; cursor:pointer; }
-  .selector-perfil button b{ font-size:0.98rem; }
-  .selector-perfil button small{ font-size:0.74rem; color:#666; font-weight:400; }
-  .selector-perfil button[aria-checked="true"]{ background:#e6f3f2; border-color:var(--teal); }
-  .selector-perfil button[aria-checked="true"] b::before{ content:"● "; color:var(--teal); }
+  /* Interruptor de perfil junto al título de cada pestaña */
+  .cab-panel{ display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .cab-panel h2{ margin-bottom:0 !important; }
+  .switch-perfil{ display:inline-flex; align-items:center; gap:9px; font-size:0.8rem; font-weight:600; color:#8a918f; cursor:pointer; user-select:none;
+    background:#fff; border:1px solid var(--gris-borde); border-radius:30px; padding:5px 12px; }
+  .switch-perfil .lado.activo{ color:var(--azul-oscuro); }
+  .switch-perfil .riel{ position:relative; width:40px; height:22px; border-radius:22px; background:#b7bab6; transition:background .18s; flex-shrink:0; }
+  .switch-perfil .riel::after{ content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .18s; }
+  .switch-perfil[aria-checked="true"] .riel{ background:var(--teal); }
+  .switch-perfil[aria-checked="true"] .riel::after{ transform:translateX(18px); }
+  .switch-perfil:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
   .badge-perfil{ display:inline-block; vertical-align:middle; font-size:0.68rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
     background:var(--teal); color:#fff; padding:3px 9px; border-radius:20px; margin-left:6px; }
   body.perfil-restringido .solo-completo{ display:none !important; }
@@ -226,15 +228,6 @@
 
 <main>
   <h1 class="titulo-pagina">Proforma antropométrica ISAK</h1>
-  <p class="subtitulo-pagina" id="subtituloPerfil">Perfil restringido — Normas Internacionales para la Valoración Antropométrica (ISAK)</p>
-
-  <div class="selector-perfil" role="radiogroup" aria-label="Perfil antropométrico">
-    <span class="sp-et">Perfil de medición</span>
-    <button type="button" role="radio" data-perfil="restringido" onclick="cambiarPerfil('restringido')">
-      <b>Perfil restringido</b><small id="spRestringido">ISAK nivel 1</small></button>
-    <button type="button" role="radio" data-perfil="completo" onclick="cambiarPerfil('completo')">
-      <b>Perfil completo</b><small id="spCompleto">ISAK nivel 2 · incluye Kerr</small></button>
-  </div>
 
   <div class="barra-estado">
     <div class="activo" id="barraActivo"><b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Pacientes».</small></div>
@@ -346,7 +339,7 @@
   </section>
 
   <section class="panel" id="panel-longitudes">
-    <h2>Longitudes y alturas (cm) <span class="badge-perfil">Perfil completo</span></h2>
+    <h2>Longitudes y alturas (cm)</h2>
     <div class="ayuda">Segmómetro o antropómetro. Las alturas se miden desde el suelo; si usas un cajón, suma su altura al valor leído. Las longitudes se toman entre puntos anatómicos marcados previamente. Umbral para 3.ª toma: diferencia &gt; 1 %.</div>
     <div class="scroll-x"><table class="medidas" id="tabla-longitudes"></table></div>
     <div class="nav-panel"><button class="secundario" onclick="irA('perimetros')">← Perímetros</button><button onclick="irA('diametros')">Diámetros →</button></div>
@@ -854,11 +847,11 @@ function aplicarPerfil() {
   const p = perfilActual(), comp = p === "completo";
   document.body.classList.toggle("perfil-restringido", !comp);
   document.body.classList.toggle("perfil-completo", comp);
-  document.querySelectorAll(".selector-perfil button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.perfil === p)));
-  const nR = MEDIDAS.filter((m) => !m.c).length, nC = MEDIDAS.length;
-  document.getElementById("spRestringido").textContent = `ISAK nivel 1 · ${nR} medidas`;
-  document.getElementById("spCompleto").textContent = `ISAK nivel 2 · ${nC} medidas · incluye Kerr`;
-  document.getElementById("subtituloPerfil").textContent = (comp ? "Perfil completo" : "Perfil restringido") + " — Normas Internacionales para la Valoración Antropométrica (ISAK)";
+  document.querySelectorAll(".switch-perfil").forEach((sw) => {
+    sw.setAttribute("aria-checked", String(comp));
+    sw.querySelector(".lado.r").classList.toggle("activo", !comp);
+    sw.querySelector(".lado.c").classList.toggle("activo", comp);
+  });
   let n = 4;
   document.querySelectorAll(".tab").forEach((t) => {
     const tn = t.querySelector(".tn");
@@ -2285,7 +2278,26 @@ function toast(msg, error) {
 window.addEventListener("beforeunload", () => { clearTimeout(temporizadorGuardado); localStorage.setItem(CLAVE_DB, JSON.stringify(db)); });
 window.addEventListener("resize", () => { if (document.getElementById("panel-informe").classList.contains("activo")) ajustarCanvasFirma(); });
 
+// Interruptor restringido/completo al lado del título de cada pestaña
+function crearInterruptoresPerfil() {
+  const nR = MEDIDAS.filter((m) => !m.c).length, nC = MEDIDAS.length;
+  document.querySelectorAll(".panel").forEach((panel) => {
+    if (panel.id === "panel-pacientes") return;
+    const h2 = panel.querySelector("h2");
+    if (!h2) return;
+    const cab = document.createElement("div"); cab.className = "cab-panel";
+    h2.parentNode.insertBefore(cab, h2); cab.appendChild(h2);
+    const sw = document.createElement("button");
+    sw.type = "button"; sw.className = "switch-perfil"; sw.setAttribute("role", "switch");
+    sw.title = `Perfil restringido: ISAK nivel 1, ${nR} medidas. Perfil completo: ISAK nivel 2, ${nC} medidas e incluye Kerr.`;
+    sw.innerHTML = '<span class="lado r">Perfil restringido</span><span class="riel"></span><span class="lado c">Perfil completo</span>';
+    sw.addEventListener("click", () => cambiarPerfil(perfilCompleto() ? "restringido" : "completo"));
+    cab.appendChild(sw);
+  });
+}
+
 // Inicio
+crearInterruptoresPerfil();
 construirTablas();
 (function iniciar() {
   try {
