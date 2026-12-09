@@ -2,7 +2,7 @@
 
 Página web con las proformas de tests de campo de Medicina del Deporte y la Actividad Física: valoración pre-test, PAR-Q, consentimiento informado con firma digital, hoja de registro y cálculo automático del resultado.
 
-**Todo funciona dentro del navegador de quien la usa.** No hay servidor ni base de datos: ningún dato ingresado se envía ni se almacena en ningún lugar. La única excepción es la proforma antropométrica ISAK, que guarda los datos en el propio navegador y, si su usuario lo configura, en su propia hoja de Google Sheets (ver «Guardado de datos en la proforma ISAK»). La información solo existe en pantalla mientras dura la prueba, y la única copia que queda es el PDF que se descarga al finalizar.
+**Todo funciona dentro del navegador de quien la usa.** No hay servidor ni base de datos: ningún dato ingresado se envía ni se almacena en ningún lugar. La única excepción es la proforma antropométrica ISAK, que guarda los datos en el propio navegador y, si quien la usa conecta su cuenta de Google, en una hoja de cálculo de su propio Drive (ver «Guardado de datos en la proforma ISAK»). La información solo existe en pantalla mientras dura la prueba, y la única copia que queda es el PDF que se descarga al finalizar.
 
 ## Tests incluidos
 
@@ -27,7 +27,6 @@ El formulario incluye:
 - `bruce.html` — el formulario del test de Bruce (misma estructura; la hoja de registro es una tabla por estadios con FC, TA, Borg y ECG/síntomas, más 5 minutos de recuperación).
 - `sudoracion.html` — el formulario de tasa de sudoración e hidratación (lista de chequeo, datos de la sesión, consentimiento informado y hoja de registro con peso pre/post, líquido ingerido, orina y duración del ejercicio).
 - `antropometria-isak.html` — la proforma ISAK nivel 1 por pestañas (paciente, básicas, pliegues, perímetros, diámetros, resultados e informe).
-- `isak-apps-script.gs` — código de Google Apps Script para sincronizar la proforma ISAK con una hoja de Google Sheets.
 - `jspdf.umd.min.js` — librería para generar los PDF (no requiere internet).
 - `logo-header.png` — logo a color, usado en la cabecera de la página (catálogo y formulario).
 - `logo-pdf.png` — logo en versión monocromática, usado en la barra lateral de los PDF (reporte y consentimiento).
@@ -43,7 +42,7 @@ El código hace referencia a estos archivos por su nombre exacto, así que no de
 A diferencia de los demás tests, `antropometria-isak.html` guarda los datos para poder completar una evaluación en varias sesiones y consultar el historial de cada paciente:
 
 - **En el navegador** (`localStorage`): cada cambio se guarda solo en el equipo donde se está usando la página.
-- **En una hoja de Google Sheets propia** (opcional): el botón «Sincronizar» sube los cambios y trae los de otros equipos a través de un Apps Script publicado como aplicación web por el propio usuario (`isak-apps-script.gs`). La URL del script y su clave se escriben en la configuración (⚙) de cada navegador y nunca quedan en el código público.
+- **En el Google Drive de cada usuario** (opcional): con «Conectar con Google» (botón ⚙) cada persona inicia sesión con su cuenta y la página crea una hoja de cálculo en su propio Drive; «Sincronizar» sube los cambios y trae los de sus otros equipos. La página usa el permiso mínimo `drive.file` (solo ve la hoja que ella creó) y los datos de cada usuario quedan únicamente en su Drive. El ID de cliente OAuth (`GOOGLE_CLIENT_ID` en `antropometria-isak.html`) es público y solo identifica la página ante Google.
 - **Respaldo en archivo** (.json) para exportar o importar los datos sin Google Sheets.
 
 ## Nota sobre los PDF descargables

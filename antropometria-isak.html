@@ -396,27 +396,17 @@
   <div class="modal">
     <button class="cerrar" onclick="cerrarConfig()">×</button>
     <h3>Guardado y sincronización</h3>
-    <p style="font-size:0.86rem;line-height:1.5;">Todo lo que escribes se guarda automáticamente en <b>este navegador</b>. Para tener los datos en cualquier equipo, conecta tu propia hoja de Google Sheets (se configura una sola vez).</p>
-    <label for="cfgUrl">URL de la aplicación web de Apps Script</label>
-    <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec">
-    <label for="cfgClave">Clave secreta (la misma que pusiste en el script)</label>
-    <input type="password" id="cfgClave">
-    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">
-      <button onclick="guardarConfig()">Guardar y probar conexión</button>
-      <button class="secundario" onclick="cerrarConfig()">Cerrar</button>
+    <p style="font-size:0.86rem;line-height:1.5;">Todo lo que escribes se guarda automáticamente en <b>este navegador</b>, también sin internet. Si conectas tu cuenta de Google, la página crea una hoja de cálculo <b>en tu propio Drive</b> y la usa para tener los mismos pacientes en el computador, la tablet o el celular.</p>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center;">
+      <button id="btnConectar" onclick="conectarGoogle()">Conectar con Google</button>
+      <a id="linkHoja" href="#" target="_blank" rel="noopener" style="display:none;font-size:0.86rem;color:var(--azul-oscuro);">Abrir mi hoja en Google Sheets ↗</a>
+      <button id="btnDesconectar" class="secundario mini" onclick="desconectarGoogle()" style="display:none;">Desconectar</button>
     </div>
     <p class="nota-metodo" id="cfgEstado"></p>
-
-    <h3 style="margin-top:22px;">Cómo conectar Google Sheets (5 minutos)</h3>
-    <ol>
-      <li>Crea una hoja nueva en Google Sheets (por ejemplo «Antropometría ISAK»).</li>
-      <li>En la hoja: <b>Extensiones → Apps Script</b>. Borra lo que aparezca y pega el código del archivo <code>isak-apps-script.gs</code>.</li>
-      <li>En la línea <code>const CLAVE = "…"</code> escribe una clave larga que solo tú conozcas, y guarda (💾).</li>
-      <li><b>Implementar → Nueva implementación</b> → tipo <b>Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Pulsa Implementar y autoriza los permisos con tu cuenta de Google.</li>
-      <li>Copia la <b>URL de la aplicación web</b> (termina en <code>/exec</code>) y pégala arriba junto con tu clave. Pulsa «Guardar y probar conexión».</li>
-      <li>Repite el paso 5 en cada equipo donde uses la página (la URL y la clave se guardan en cada navegador, nunca en el código público).</li>
-    </ol>
-    <p class="nota-metodo">«Cualquier usuario» solo significa que la URL responde sin iniciar sesión: sin la clave, el script no entrega ni recibe datos. No compartas la URL junto con la clave.</p>
+    <div class="ayuda">
+      <b>Privacidad.</b> Cada persona entra con su propia cuenta y sus datos quedan solo en su Drive: ni el autor de la página ni otros usuarios pueden verlos. La página pide el permiso mínimo de Google (<i>drive.file</i>): solo puede abrir la hoja que ella misma creó, no el resto de tu Drive. La sesión de Google dura cerca de una hora; después, «Sincronizar» la renueva con un clic.
+    </div>
+    <p class="nota-metodo">Si Google muestra «Google no verificó esta app», es porque la página es de uso personal y no pasó por la verificación pública de Google. Pulsa «Continuar» solo si confías en esta página.</p>
 
     <h3 style="margin-top:22px;">Copia de seguridad en archivo</h3>
     <p class="nota-metodo" style="margin-top:0;">Útil sin internet o para pasar los datos a otro equipo sin Google Sheets.</p>
@@ -1574,88 +1564,284 @@ function descargarBlob(blob, nombre) {
 }
 
 // =====================================================================
-//  SINCRONIZACIÓN CON GOOGLE SHEETS (Apps Script)
+//  SINCRONIZACIÓN CON GOOGLE SHEETS (inicio de sesión con Google)
 // =====================================================================
+// ID de cliente OAuth de la página (es público: identifica la página ante Google, no da acceso a ningún dato).
+// Se crea una sola vez en Google Cloud Console → Credenciales → ID de cliente OAuth (aplicación web).
+const GOOGLE_CLIENT_ID = "PEGAR-AQUI-EL-ID-DE-CLIENTE.apps.googleusercontent.com";
+// drive.file: la página solo puede ver y editar los archivos que ella misma crea en el Drive de cada usuario.
+const GOOGLE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const NOMBRE_HOJA = "Proforma antropométrica ISAK — datos";
+const APP_PROP = "isak1proforma";
+
+const COLS_PACIENTES = ["id", "documento", "nombre", "sexo", "fechaNac", "deporte", "modalidad", "nivel", "telefono", "actualizado", "eliminado", "json"];
+const RESUMEN_COLS = ["imc", "sum6", "sum8", "endo", "meso", "ecto", "masaOsea"].concat(ECUACIONES.map((q) => "grasa_" + q.id));
+const COLS_EVALUACIONES = ["id", "pacienteId", "documento", "nombre", "fecha", "evaluador", "lugar", "actualizado", "eliminado"]
+  .concat(MEDIDAS.map((m) => m.id), RESUMEN_COLS, ["json"]);
+
+let tokenGoogle = null;      // { valor, expira }
+let clienteToken = null;
+
+function googleConfigurado() { return !GOOGLE_CLIENT_ID.startsWith("PEGAR-AQUI"); }
+
 function pendientes() {
   return Object.values(db.pacientes).filter((p) => !p.sinc).length + Object.values(db.evaluaciones).filter((e) => !e.sinc).length;
 }
 function actualizarContadorPendientes() {
   const n = pendientes();
   document.getElementById("contadorPend").textContent = n;
-  document.getElementById("btnSync").title = cfg.url ? `${n} registro(s) sin subir a Google Sheets` : "Configura primero tu Google Sheet (botón ⚙)";
+  document.getElementById("btnSync").title = cfg.hojaId
+    ? `${n} registro(s) sin subir a tu hoja de Google Sheets`
+    : "Conecta primero tu cuenta de Google (botón ⚙)";
 }
 function resumenEval(e) {
   const pac = db.pacientes[e.pacienteId] || {};
   const R = calcular(e, pac);
-  const r2 = (x) => (x !== null && Number.isFinite(x) ? Math.round(x * 100) / 100 : "");
-  const out = { masa: r2(R.V.masa), talla: r2(R.V.talla), imc: r2(R.imc), sum6: r2(R.sum6), sum8: r2(R.sum8), endo: r2(R.endo), meso: r2(R.meso), ecto: r2(R.ecto) };
+  const r2 = (x) => (x !== null && x !== undefined && Number.isFinite(x) ? Math.round(x * 100) / 100 : "");
+  const out = { imc: r2(R.imc), sum6: r2(R.sum6), sum8: r2(R.sum8), endo: r2(R.endo), meso: r2(R.meso), ecto: r2(R.ecto), masaOsea: r2(R.masaOsea) };
   ECUACIONES.forEach((q) => { out["grasa_" + q.id] = r2(R.grasa[q.id].pct); });
   MEDIDAS.forEach((m) => { out[m.id] = r2(valorMedida(e, m.id).v); });
   return out;
 }
 
+// ---------- Token de acceso (Google Identity Services) ----------
+function cargarGIS() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+    s.onload = () => ok(); s.onerror = () => mal(new Error("No se pudo cargar el inicio de sesión de Google (¿sin internet?)"));
+    document.head.appendChild(s);
+  });
+}
+function tokenVigente() {
+  if (tokenGoogle && tokenGoogle.expira > Date.now() + 60000) return tokenGoogle.valor;
+  try {
+    const t = JSON.parse(sessionStorage.getItem("isak1_token") || "null");
+    if (t && t.expira > Date.now() + 60000) { tokenGoogle = t; return t.valor; }
+  } catch (e) {}
+  return null;
+}
+// Pide un token. Debe llamarse desde un clic (si no, el navegador bloquea la ventana de Google).
+async function obtenerToken(forzarCuenta) {
+  const vigente = tokenVigente();
+  if (vigente && !forzarCuenta) return vigente;
+  if (!googleConfigurado()) throw new Error("Falta el ID de cliente de Google en la página");
+  await cargarGIS();
+  return new Promise((ok, mal) => {
+    clienteToken = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: GOOGLE_SCOPE,
+      callback: (r) => {
+        if (r.error) return mal(new Error(r.error_description || r.error));
+        tokenGoogle = { valor: r.access_token, expira: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
+        sessionStorage.setItem("isak1_token", JSON.stringify(tokenGoogle));
+        ok(tokenGoogle.valor);
+      },
+      error_callback: (e) => mal(new Error(e && e.type === "popup_closed" ? "Cerraste la ventana de Google" : "No se pudo iniciar sesión con Google")),
+    });
+    // Sin «prompt» Google solo pide elegir cuenta o dar permiso la primera vez; después renueva casi sin interacción.
+    clienteToken.requestAccessToken(forzarCuenta ? { prompt: "select_account consent" } : { prompt: "" });
+  });
+}
+
+async function api(url, opciones = {}) {
+  const token = tokenVigente();
+  if (!token) throw new Error("La sesión de Google venció; vuelve a pulsar Sincronizar");
+  const r = await fetch(url, { ...opciones, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", ...(opciones.headers || {}) } });
+  if (r.status === 401) { tokenGoogle = null; sessionStorage.removeItem("isak1_token"); throw new Error("La sesión de Google venció; vuelve a pulsar Sincronizar"); }
+  if (!r.ok) {
+    let msg = r.status + "";
+    try { const j = await r.json(); msg = (j.error && j.error.message) || msg; } catch (e) {}
+    const err = new Error("Google respondió: " + msg); err.status = r.status; throw err;
+  }
+  return r.status === 204 ? null : r.json();
+}
+const DRIVE = "https://www.googleapis.com/drive/v3/files";
+const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
+const colLetra = (n) => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+// Busca la hoja de la página en el Drive del usuario; si no existe, la crea.
+async function asegurarHoja() {
+  if (cfg.hojaId) {
+    try {
+      const f = await api(`${DRIVE}/${cfg.hojaId}?fields=id,trashed`);
+      if (f && !f.trashed) return cfg.hojaId;
+    } catch (e) { if (e.status !== 404) throw e; }
+  }
+  const q = encodeURIComponent(`appProperties has { key='app' and value='${APP_PROP}' } and trashed=false`);
+  const lista = await api(`${DRIVE}?q=${q}&fields=files(id,name)&orderBy=createdTime`);
+  if (lista.files && lista.files.length) {
+    cfg.hojaId = lista.files[0].id;
+  } else {
+    const nuevo = await api(DRIVE, {
+      method: "POST",
+      body: JSON.stringify({ name: NOMBRE_HOJA, mimeType: "application/vnd.google-apps.spreadsheet", appProperties: { app: APP_PROP } }),
+    });
+    cfg.hojaId = nuevo.id;
+    const info = await api(`${SHEETS}/${cfg.hojaId}?fields=sheets.properties`);
+    const primera = info.sheets[0].properties.sheetId;
+    await api(`${SHEETS}/${cfg.hojaId}:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({ requests: [
+        { updateSheetProperties: { properties: { sheetId: primera, title: "Pacientes", gridProperties: { frozenRowCount: 1 } }, fields: "title,gridProperties.frozenRowCount" } },
+        { addSheet: { properties: { title: "Evaluaciones", gridProperties: { frozenRowCount: 1, columnCount: COLS_EVALUACIONES.length + 2 } } } },
+      ] }),
+    });
+    await api(`${SHEETS}/${cfg.hojaId}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({ valueInputOption: "RAW", data: [
+        { range: "Pacientes!A1", values: [COLS_PACIENTES] },
+        { range: "Evaluaciones!A1", values: [COLS_EVALUACIONES] },
+      ] }),
+    });
+  }
+  localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+  return cfg.hojaId;
+}
+
+function filaPaciente(p) {
+  return COLS_PACIENTES.map((c) => (c === "json" ? JSON.stringify({ ...p, sinc: undefined }) : c === "eliminado" ? (p.eliminado ? "sí" : "") : (p[c] ?? "")));
+}
+function filaEvaluacion(e) {
+  const pac = db.pacientes[e.pacienteId] || {};
+  const r = resumenEval(e);
+  return COLS_EVALUACIONES.map((c) => {
+    if (c === "json") return JSON.stringify({ ...e, sinc: undefined });
+    if (c === "eliminado") return e.eliminado ? "sí" : "";
+    if (c === "documento" || c === "nombre") return pac[c] || "";
+    if (c in r) return r[c];
+    return e[c] ?? "";
+  });
+}
+
+// Lee una pestaña y devuelve { porId: {id: {fila, reg}}, total }
+async function leerPestana(nombre, cols) {
+  const rango = `${nombre}!A2:${colLetra(cols.length)}`;
+  const d = await api(`${SHEETS}/${cfg.hojaId}/values/${encodeURIComponent(rango)}?valueRenderOption=UNFORMATTED_VALUE`);
+  const iJson = cols.indexOf("json");
+  const porId = {};
+  (d.values || []).forEach((v, i) => {
+    let reg = null;
+    try { reg = JSON.parse(v[iJson]); } catch (e) {}
+    if (reg && reg.id) porId[reg.id] = { fila: i + 2, reg };
+  });
+  return { porId, total: (d.values || []).length };
+}
+
 let sincronizando = false;
-async function sincronizar(silencioso) {
-  if (!cfg.url || !cfg.clave) { if (!silencioso) abrirConfig(); return; }
+async function sincronizar() {
   if (sincronizando) return;
+  if (!googleConfigurado()) { abrirConfig(); return; }
+  if (!cfg.hojaId && !cfg.conectado) { abrirConfig(); return; }
   sincronizando = true;
   const btn = document.getElementById("btnSync");
   btn.disabled = true; btn.firstChild.textContent = "⟳ Sincronizando… ";
   try {
-    const pacs = Object.values(db.pacientes).filter((p) => !p.sinc);
-    const evs = Object.values(db.evaluaciones).filter((e) => !e.sinc).map((e) => ({ ...e, resumen: resumenEval(e) }));
-    const enviados = new Map([...pacs, ...evs].map((x) => [x.id, x.actualizado]));
-    const resp = await fetch(cfg.url, {
-      method: "POST",
-      body: JSON.stringify({ clave: cfg.clave, accion: "sync", pacientes: pacs, evaluaciones: evs }),
-    });
-    const data = await resp.json();
-    if (!data.ok) throw new Error(data.error || "Respuesta inválida del script");
-    // Marcar como sincronizado lo que no cambió mientras tanto
+    await obtenerToken(false);
+    await asegurarHoja();
+    const remotoP = await leerPestana("Pacientes", COLS_PACIENTES);
+    const remotoE = await leerPestana("Evaluaciones", COLS_EVALUACIONES);
+
+    const actualizaciones = [];        // filas existentes que hay que sobrescribir
+    const nuevasP = [], nuevasE = [];  // filas nuevas
+    const enviados = new Map();
+    let subidos = 0, bajados = 0;
+
+    const procesar = (locales, remoto, pestana, aFila, nuevas) => {
+      // 1) Local → hoja
+      Object.values(locales).forEach((l) => {
+        const r = remoto.porId[l.id];
+        if (r && (r.reg.actualizado || "") >= (l.actualizado || "")) return; // la hoja está igual o más reciente
+        if (l.sinc && r) return;
+        enviados.set(l.id, l.actualizado);
+        subidos++;
+        if (r) actualizaciones.push({ range: `${pestana}!A${r.fila}`, values: [aFila(l)] });
+        else nuevas.push(aFila(l));
+      });
+      // 2) Hoja → local
+      Object.values(remoto.porId).forEach(({ reg }) => {
+        const l = locales[reg.id];
+        if (!l || (reg.actualizado || "") > (l.actualizado || "")) { reg.sinc = true; locales[reg.id] = reg; bajados++; }
+        else if (l && l.actualizado === reg.actualizado) l.sinc = true;
+      });
+    };
+    procesar(db.pacientes, remotoP, "Pacientes", filaPaciente, nuevasP);
+    procesar(db.evaluaciones, remotoE, "Evaluaciones", filaEvaluacion, nuevasE);
+
+    if (nuevasP.length) actualizaciones.push({ range: `Pacientes!A${remotoP.total + 2}`, values: nuevasP });
+    if (nuevasE.length) actualizaciones.push({ range: `Evaluaciones!A${remotoE.total + 2}`, values: nuevasE });
+    if (actualizaciones.length) {
+      await api(`${SHEETS}/${cfg.hojaId}/values:batchUpdate`, {
+        method: "POST", body: JSON.stringify({ valueInputOption: "RAW", data: actualizaciones }),
+      });
+    }
     [...Object.values(db.pacientes), ...Object.values(db.evaluaciones)].forEach((x) => {
       if (enviados.has(x.id) && enviados.get(x.id) === x.actualizado) x.sinc = true;
     });
-    // Traer lo remoto (gana el más reciente)
-    let nuevos = 0;
-    const fusionar = (lista, destino) => (lista || []).forEach((r) => {
-      const l = destino[r.id];
-      if (!l || (r.actualizado || "") > (l.actualizado || "")) { delete r.resumen; r.sinc = true; destino[r.id] = r; nuevos++; }
-    });
-    fusionar(data.pacientes, db.pacientes);
-    fusionar(data.evaluaciones, db.evaluaciones);
+    cfg.ultimaSync = new Date().toISOString();
+    localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
     guardarDB();
     refrescarTodo();
-    toast(`Sincronizado: ${pacs.length + evs.length} subido(s), ${nuevos} actualizado(s) desde Google Sheets`);
+    toast(`Sincronizado con Google Sheets: ${subidos} subido(s), ${bajados} traído(s)`);
   } catch (err) {
     toast("No se pudo sincronizar: " + err.message + ". Los datos siguen guardados en este equipo.", true);
   } finally {
     sincronizando = false;
     btn.disabled = false; btn.firstChild.textContent = "⟳ Sincronizar ";
+    actualizarEstadoConfig();
   }
 }
 
+// ---------- Ventana de configuración ----------
+function actualizarEstadoConfig() {
+  const est = document.getElementById("cfgEstado");
+  const btnC = document.getElementById("btnConectar"), btnD = document.getElementById("btnDesconectar"), link = document.getElementById("linkHoja");
+  if (!est) return;
+  if (!googleConfigurado()) {
+    est.innerHTML = "⚠ La página aún no tiene configurado su ID de cliente de Google. Mientras tanto, los datos se guardan solo en este navegador.";
+    btnC.disabled = true; btnD.style.display = "none"; link.style.display = "none"; return;
+  }
+  btnC.disabled = false;
+  if (cfg.hojaId) {
+    est.innerHTML = `✓ Conectado a tu hoja de Google Sheets.${cfg.ultimaSync ? " Última sincronización: " + new Date(cfg.ultimaSync).toLocaleString("es-CO") : ""}`;
+    btnC.textContent = "Cambiar de cuenta"; btnD.style.display = ""; link.style.display = "";
+    link.href = `https://docs.google.com/spreadsheets/d/${cfg.hojaId}/edit`;
+  } else {
+    est.textContent = "Sin conectar: los datos solo están en este navegador.";
+    btnC.textContent = "Conectar con Google"; btnD.style.display = "none"; link.style.display = "none";
+  }
+}
 function abrirConfig() {
-  document.getElementById("cfgUrl").value = cfg.url || "";
-  document.getElementById("cfgClave").value = cfg.clave || "";
-  document.getElementById("cfgEstado").textContent = cfg.url ? "Conexión configurada en este navegador." : "Sin configurar: los datos solo están en este navegador.";
+  actualizarEstadoConfig();
   document.getElementById("modalConfig").classList.add("abierto");
 }
 function cerrarConfig() { document.getElementById("modalConfig").classList.remove("abierto"); }
-async function guardarConfig() {
-  cfg.url = document.getElementById("cfgUrl").value.trim();
-  cfg.clave = document.getElementById("cfgClave").value;
-  localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+async function conectarGoogle() {
   const est = document.getElementById("cfgEstado");
-  if (!cfg.url) { est.textContent = "Sin URL: los datos solo se guardan en este navegador."; return; }
-  est.textContent = "Probando conexión…";
+  const cambiar = !!cfg.hojaId;
   try {
-    const r = await fetch(cfg.url, { method: "POST", body: JSON.stringify({ clave: cfg.clave, accion: "ping" }) });
-    const d = await r.json();
-    est.textContent = d.ok ? `✓ Conexión correcta con «${d.hoja || "tu hoja"}». Ya puedes sincronizar.` : "✗ " + (d.error || "Error");
-    actualizarContadorPendientes();
+    est.textContent = "Abriendo la ventana de Google…";
+    if (cambiar) { delete cfg.hojaId; tokenGoogle = null; sessionStorage.removeItem("isak1_token"); }
+    await obtenerToken(true);
+    est.textContent = "Buscando o creando tu hoja…";
+    cfg.conectado = true;
+    await asegurarHoja();
+    // Al cambiar de cuenta, todo lo local se vuelve a subir a la hoja nueva
+    if (cambiar) [...Object.values(db.pacientes), ...Object.values(db.evaluaciones)].forEach((x) => (x.sinc = false));
+    actualizarEstadoConfig();
+    await sincronizar();
   } catch (e) {
-    est.textContent = "✗ No se pudo conectar. Revisa la URL (debe terminar en /exec) y que el acceso sea «Cualquier usuario».";
+    est.textContent = "✗ " + e.message;
   }
+}
+function desconectarGoogle() {
+  if (!confirm("¿Desconectar este navegador de Google? Los datos guardados aquí y en tu hoja no se borran.")) return;
+  if (tokenGoogle && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(tokenGoogle.valor, () => {});
+  tokenGoogle = null; sessionStorage.removeItem("isak1_token");
+  delete cfg.hojaId; delete cfg.conectado; delete cfg.ultimaSync;
+  localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+  actualizarEstadoConfig(); actualizarContadorPendientes();
 }
 
 function exportarRespaldo() {
