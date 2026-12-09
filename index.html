@@ -38,22 +38,41 @@
   main{ max-width:920px; margin:0 auto; padding:32px 20px 60px; }
   h2{ color:var(--azul-oscuro); }
   .intro{ background:#fff; border:1px solid var(--gris-borde); border-radius:10px; padding:20px 24px; margin-bottom:28px; }
-  .cards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:18px; }
+  .cards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
   .card{
-    background:#fff; border:1px solid var(--gris-borde); border-radius:10px;
-    padding:20px; display:flex; flex-direction:column; gap:10px;
+    position:relative; background:#fff; border:1px solid var(--gris-borde); border-radius:12px;
+    height:220px; overflow:hidden; cursor:pointer; outline:none;
+    transition:box-shadow .18s, transform .18s, border-color .18s;
   }
-  .card h3{ margin:0; color:var(--azul-oscuro); font-size:1.05rem; }
-  .card p{ margin:0; font-size:0.9rem; color:#444; flex:1; }
-  .badge{ display:inline-block; font-size:0.72rem; font-weight:600; padding:3px 10px; border-radius:20px; width:fit-content; }
-  .badge.disponible{ background:#dff4f3; color:var(--azul-oscuro); }
-  .badge.pendiente{ background:#f0efe8; color:#8a7c3f; }
-  .card a.btn{
-    display:inline-block; text-align:center; text-decoration:none;
-    background:var(--teal); color:#fff; padding:9px 14px; border-radius:6px; font-size:0.9rem;
+  .card .frente{
+    height:100%; padding:18px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:10px;
   }
-  .card.disabled{ opacity:0.65; }
-  .card.disabled .btn{ background:#b7bab6; pointer-events:none; }
+  .card .icono{ font-size:2.2rem; line-height:1; }
+  .card h3{ margin:0; color:var(--azul-oscuro); font-size:1rem; line-height:1.3; }
+  .card .pista{ font-size:0.72rem; color:#8a918f; }
+  .card .info{
+    position:absolute; inset:0; background:var(--azul-oscuro); color:#fff;
+    padding:14px 16px; display:flex; flex-direction:column; gap:8px;
+    opacity:0; visibility:hidden; transform:translateY(8px);
+    transition:opacity .18s, transform .18s, visibility .18s;
+  }
+  .card .info h3{ color:#fff; font-size:0.9rem; }
+  .card .info p{ margin:0; font-size:0.78rem; line-height:1.4; color:#e3eef0; flex:1; overflow:auto; }
+  .card .info .ref{ font-size:0.68rem; color:#a9c6cb; }
+  .card .info a.btn{
+    display:block; text-align:center; text-decoration:none; background:var(--teal); color:#fff;
+    padding:8px 12px; border-radius:6px; font-size:0.85rem; font-weight:600;
+  }
+  .card .info a.btn:hover{ background:#12858f; }
+  .card.abierta .info, .card:focus-visible .info, .card:has(:focus-visible) .info{ opacity:1; visibility:visible; transform:none; }
+  .card.abierta, .card:focus-visible, .card:has(:focus-visible){ border-color:var(--teal); box-shadow:0 6px 18px rgba(0,45,79,.18); }
+  @media (hover:hover){
+    .card:hover .info{ opacity:1; visibility:visible; transform:none; }
+    .card:hover{ border-color:var(--teal); box-shadow:0 6px 18px rgba(0,45,79,.18); transform:translateY(-2px); }
+    .card .pista .tactil{ display:none; }
+  }
+  @media (hover:none){ .card .pista .raton{ display:none; } }
   footer{ text-align:center; font-size:0.78rem; color:#777; padding:26px 20px 20px; border-top:1px solid var(--gris-borde); margin-top:12px; }
   .footer-contacto{ display:flex; justify-content:center; align-items:center; gap:22px; flex-wrap:wrap; margin-bottom:12px; }
   .footer-contacto a{ display:inline-flex; align-items:center; gap:6px; color:var(--azul-oscuro); text-decoration:none; font-size:0.85rem; font-weight:600; }
@@ -113,35 +132,57 @@
 <main>
   <div class="intro">
     <h2 style="margin-top:0;">Tests de campo y laboratorio disponibles</h2>
-    <p>Esta página reúne las proformas (valoración pre-test, consentimiento informado, lista de chequeo y hoja de registro) de los tests de campo y laboratorio usados en la especialización, con cálculo automático del resultado y generación de PDF descargable. Cada test sigue estrictamente el protocolo de su artículo original.</p>
+    <p>Proformas de los tests de campo y laboratorio de la especialización, con cálculo automático y PDF descargable, según el protocolo original de cada test.</p>
   </div>
 
   <div class="cards">
-    <div class="card">
-      <span class="badge disponible">Disponible</span>
-      <h3>Test de caminata de 1 milla (Rockport Walk Test)</h3>
-      <p>Estimación de VO₂máx a partir de una caminata de 1 milla, edad, sexo, peso y frecuencia cardíaca. Kline y cols. (1987), <em>Med Sci Sports Exerc</em> 19(3):253-9.</p>
-      <a class="btn" href="milla.html">Abrir formulario</a>
+    <div class="card" tabindex="0">
+      <div class="frente">
+        <span class="icono" aria-hidden="true">🚶</span>
+        <h3>Test de caminata de 1 milla (Rockport)</h3>
+        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+      </div>
+      <div class="info">
+        <h3>Test de caminata de 1 milla (Rockport)</h3>
+        <p>Estimación del VO₂máx a partir del tiempo de una caminata de 1 milla, la edad, el sexo, el peso y la frecuencia cardíaca final.<br><span class="ref">Kline y cols. (1987), <em>Med Sci Sports Exerc</em> 19(3):253-9.</span></p>
+        <a class="btn" href="milla.html">Abrir formulario</a>
+      </div>
     </div>
-
-    <div class="card">
-      <span class="badge disponible">Disponible</span>
-      <h3>Test de Bruce en cinta ergométrica</h3>
-      <p>Prueba máxima multiestadio de laboratorio: estimación del VO₂máx a partir de la duración, con medición directa opcional y cálculo del deterioro aeróbico funcional. Bruce, Kusumi y Hosmer (1973), <em>Am Heart J</em> 85(4):546-62.</p>
-      <a class="btn" href="bruce.html">Abrir formulario</a>
+    <div class="card" tabindex="0">
+      <div class="frente">
+        <span class="icono" aria-hidden="true">🏃</span>
+        <h3>Test de Bruce en cinta</h3>
+        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+      </div>
+      <div class="info">
+        <h3>Test de Bruce en cinta</h3>
+        <p>Prueba máxima multiestadio: VO₂máx estimado por la duración, medición directa opcional y deterioro aeróbico funcional.<br><span class="ref">Bruce, Kusumi y Hosmer (1973), <em>Am Heart J</em> 85(4):546-62.</span></p>
+        <a class="btn" href="bruce.html">Abrir formulario</a>
+      </div>
     </div>
-
-    <div class="card">
-      <span class="badge disponible">Disponible</span>
-      <h3>Tasa de sudoración e hidratación</h3>
-      <p>Cálculo de la tasa de sudoración a partir del cambio de peso corporal antes y después del entrenamiento (con el líquido ingerido y la orina), clasificación del grado de deshidratación y recomendaciones de hidratación para próximas sesiones. Sawka y cols. (2007), <em>Med Sci Sports Exerc</em> 39(2):377-390; Shirreffs y cols. (1996), <em>Med Sci Sports Exerc</em> 28(10):1260-1271.</p>
-      <a class="btn" href="sudoracion.html">Abrir formulario</a>
+    <div class="card" tabindex="0">
+      <div class="frente">
+        <span class="icono" aria-hidden="true">💧</span>
+        <h3>Tasa de sudoración e hidratación</h3>
+        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+      </div>
+      <div class="info">
+        <h3>Tasa de sudoración e hidratación</h3>
+        <p>Tasa de sudoración por cambio de peso (con líquido ingerido y orina), grado de deshidratación y plan de hidratación.<br><span class="ref">Sawka y cols. (2007), <em>MSSE</em> 39(2):377-90; Shirreffs y cols. (1996), <em>MSSE</em> 28(10):1260-71.</span></p>
+        <a class="btn" href="sudoracion.html">Abrir formulario</a>
+      </div>
     </div>
-    <div class="card">
-      <span class="badge disponible">Disponible</span>
-      <h3>Proforma antropométrica ISAK nivel 1</h3>
-      <p>Perfil restringido ISAK por pestañas (básicas, 8 pliegues, 5 perímetros, 3 diámetros) con 3.ª toma automática, Σ6 y Σ8 pliegues, somatotipo de Heath-Carter con somatocarta, puntuaciones Z del Phantom, % de grasa por varias ecuaciones, error técnico e historial del paciente. Guarda los datos para continuar después y se sincroniza con Google Sheets. Informe en PDF.</p>
-      <a class="btn" href="antropometria-isak.html">Abrir formulario</a>
+    <div class="card" tabindex="0">
+      <div class="frente">
+        <span class="icono" aria-hidden="true">📏</span>
+        <h3>Proforma antropométrica ISAK 1</h3>
+        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+      </div>
+      <div class="info">
+        <h3>Proforma antropométrica ISAK 1</h3>
+        <p>Perfil restringido con 3.ª toma automática, Σ6 y Σ8, somatotipo y somatocarta, Phantom, % de grasa y ETM. Guarda pacientes y sincroniza con Google Drive.<br><span class="ref">Informe en PDF.</span></p>
+        <a class="btn" href="antropometria-isak.html">Abrir formulario</a>
+      </div>
     </div>
   </div>
 
@@ -186,5 +227,15 @@
   <p class="footer-licencia">© 2026 Daniel Salcedo P. · Contenido y código bajo licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">Creative Commons BY-NC-SA 4.0</a></p>
 </footer>
 
+<script>
+  // En pantallas táctiles: tocar una tarjeta muestra su información; tocar fuera la cierra
+  document.querySelectorAll(".card").forEach(c => c.addEventListener("click", e => {
+    if (e.target.closest("a")) return;
+    const abrir = !c.classList.contains("abierta");
+    document.querySelectorAll(".card.abierta").forEach(x => x.classList.remove("abierta"));
+    if (abrir) c.classList.add("abierta"); else c.blur();
+  }));
+  document.addEventListener("click", e => { if (!e.target.closest(".card")) document.querySelectorAll(".card.abierta").forEach(x => x.classList.remove("abierta")); });
+</script>
 </body>
 </html>
