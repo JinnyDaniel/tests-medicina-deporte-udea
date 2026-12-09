@@ -2,13 +2,14 @@
 
 Página web con las proformas de tests de campo de Medicina del Deporte y la Actividad Física: valoración pre-test, PAR-Q, consentimiento informado con firma digital, hoja de registro y cálculo automático del resultado.
 
-**Todo funciona dentro del navegador de quien la usa.** No hay servidor ni base de datos: ningún dato ingresado se envía ni se almacena en ningún lugar. La información solo existe en pantalla mientras dura la prueba, y la única copia que queda es el PDF que se descarga al finalizar.
+**Todo funciona dentro del navegador de quien la usa.** No hay servidor ni base de datos: ningún dato ingresado se envía ni se almacena en ningún lugar. La única excepción es la proforma antropométrica ISAK, que guarda los datos en el propio navegador y, si su usuario lo configura, en su propia hoja de Google Sheets (ver «Guardado de datos en la proforma ISAK»). La información solo existe en pantalla mientras dura la prueba, y la única copia que queda es el PDF que se descarga al finalizar.
 
 ## Tests incluidos
 
 **Test de caminata de 1 milla (Rockport Walk Test)**, siguiendo el artículo de Kline y cols. (1987) para la estimación del VO₂máx, y la fórmula de Tanaka, Monahan & Seals (2001) para la FC máxima estimada (208 − 0,7 × edad). 
 **Test de Bruce en cinta ergométrica (laboratorio)**, siguiendo el artículo de Bruce, Kusumi y Hosmer (1973, *Am Heart J* 85(4):546-62): protocolo multiestadio de 7 estadios de 3 minutos, estimación del VO₂máx por la duración total (ecuación 7, personas sanas: 6,70 − 2,82 × sexo + 0,056 × duración en segundos; sexo 1 = hombre, 2 = mujer), campo opcional de VO₂máx directo (ergoespirometría), deterioro aeróbico funcional (FAI, ecuaciones 1 y 3 a 6) y un análisis simple de la respuesta tensora al ejercicio (TAS/TAD de reposo vs. estadios y fin de la prueba, según los criterios de terminación del ACSM: caída de TAS ≥10 mmHg pese al incremento de carga, o respuesta hipertensiva exagerada). No incluye la ecuación 8 (hombres con enfermedad cardiovascular).
 **Tasa de sudoración e hidratación**, siguiendo el método de cambio de peso corporal del ACSM (Sawka y cols., 2007, *Med Sci Sports Exerc* 39(2):377-390): pérdida de sudor (L) = peso pre-ejercicio − peso post-ejercicio + líquido ingerido − orina durante el ejercicio (asumiendo 1 kg ≈ 1 L de agua), tasa de sudoración (L/h) = pérdida de sudor ÷ duración del ejercicio. Clasifica el grado de deshidratación por el % de peso corporal perdido (umbral de 2 % del ACSM) y da dos recomendaciones de hidratación: el volumen por hora para una próxima sesión similar, y el volumen de rehidratación inmediatamente posterior a la sesión (≈150 % del déficit de peso, con sodio), siguiendo a Shirreffs, Taylor, Leiper y Maughan (1996, *Med Sci Sports Exerc* 28(10):1260-1271).
+**Proforma antropométrica ISAK nivel 1 (perfil restringido)**, siguiendo el protocolo internacional ISAK: masa, talla, talla sentado, envergadura, 8 pliegues, 5 perímetros y 3 diámetros, con 1.ª y 2.ª toma y 3.ª toma automática cuando la diferencia supera el 5 % (pliegues) o el 1 % (resto); valor final = media de dos o mediana de tres. Calcula IMC, Σ6 y Σ8 pliegues, perímetros corregidos, índices cintura/talla, cintura/cadera y córmico, masa ósea (Rocha), somatotipo de Heath-Carter con somatocarta, puntuaciones Z del Phantom (Ross y Wilson), % de grasa con Yuhasz-Carter, Faulkner, Durnin-Womersley, Withers, Jackson-Pollock-Ward (mujeres) y Evans, el error técnico de medición y el historial del paciente. **Es la única página que guarda datos** (ver más abajo).
 
 El formulario incluye:
 
@@ -25,6 +26,8 @@ El formulario incluye:
 - `milla.html` — el formulario del test de la milla (lista de chequeo, valoración, PAR-Q, consentimiento y hoja de registro).
 - `bruce.html` — el formulario del test de Bruce (misma estructura; la hoja de registro es una tabla por estadios con FC, TA, Borg y ECG/síntomas, más 5 minutos de recuperación).
 - `sudoracion.html` — el formulario de tasa de sudoración e hidratación (lista de chequeo, datos de la sesión, consentimiento informado y hoja de registro con peso pre/post, líquido ingerido, orina y duración del ejercicio).
+- `antropometria-isak.html` — la proforma ISAK nivel 1 por pestañas (paciente, básicas, pliegues, perímetros, diámetros, resultados e informe).
+- `isak-apps-script.gs` — código de Google Apps Script para sincronizar la proforma ISAK con una hoja de Google Sheets.
 - `jspdf.umd.min.js` — librería para generar los PDF (no requiere internet).
 - `logo-header.png` — logo a color, usado en la cabecera de la página (catálogo y formulario).
 - `logo-pdf.png` — logo en versión monocromática, usado en la barra lateral de los PDF (reporte y consentimiento).
@@ -34,6 +37,14 @@ El formulario incluye:
 - `foto-autor.jpg` — foto usada en la sección "Acerca del autor" del catálogo.
 
 El código hace referencia a estos archivos por su nombre exacto, así que no deben renombrarse.
+
+## Guardado de datos en la proforma ISAK
+
+A diferencia de los demás tests, `antropometria-isak.html` guarda los datos para poder completar una evaluación en varias sesiones y consultar el historial de cada paciente:
+
+- **En el navegador** (`localStorage`): cada cambio se guarda solo en el equipo donde se está usando la página.
+- **En una hoja de Google Sheets propia** (opcional): el botón «Sincronizar» sube los cambios y trae los de otros equipos a través de un Apps Script publicado como aplicación web por el propio usuario (`isak-apps-script.gs`). La URL del script y su clave se escriben en la configuración (⚙) de cada navegador y nunca quedan en el código público.
+- **Respaldo en archivo** (.json) para exportar o importar los datos sin Google Sheets.
 
 ## Nota sobre los PDF descargables
 
