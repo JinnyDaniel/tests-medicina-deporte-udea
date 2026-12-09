@@ -49,13 +49,19 @@
   .estado-guardado{ font-size:0.76rem; color:#4c7a56; }
   .estado-guardado.pendiente{ color:#8a7c3f; }
   .btn-sync{ display:inline-flex; align-items:center; gap:6px; }
+  .btn-sync svg{ width:18px; height:18px; fill:#fff; flex-shrink:0; }
+  .btn-sync.al-dia{ background:#2e7d3b; }
+  .btn-sync.sin-nube{ background:#7d8380; }
+  .btn-sync.reconectar{ background:#b26a00; }
+  .btn-sync.girando svg{ animation:latido 1s ease-in-out infinite; }
+  @keyframes latido{ 50%{ opacity:0.35; } }
   .btn-sync .contador{ background:#fff; color:var(--teal); border-radius:20px; padding:0 7px; font-size:0.74rem; font-weight:700; }
 
   /* Pestañas */
-  .tabs{ display:flex; gap:4px; overflow-x:auto; border-bottom:2px solid var(--teal); margin-bottom:0; scrollbar-width:thin; }
+  .tabs{ display:flex; flex-wrap:wrap; row-gap:4px; gap:4px; overflow-x:auto; border-bottom:2px solid var(--teal); margin-bottom:0; scrollbar-width:thin; }
   .tab{
-    background:#e7ecea; color:var(--azul-oscuro); border:none; border-radius:8px 8px 0 0; padding:10px 10px;
-    font-size:0.84rem; flex:1 0 auto; justify-content:center; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px;
+    background:#e7ecea; color:var(--azul-oscuro); border:none; border-radius:8px 8px 0 0; padding:9px 9px;
+    font-size:0.82rem; flex:1 0 auto; justify-content:center; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px;
   }
   .tab:hover{ background:#dbe6e4; }
   .tab.activa{ background:var(--teal); color:#fff; }
@@ -205,16 +211,18 @@
   <p class="subtitulo-pagina">Perfil restringido — Normas Internacionales para la Valoración Antropométrica (ISAK)</p>
 
   <div class="barra-estado">
-    <div class="activo" id="barraActivo"><b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Paciente».</small></div>
+    <div class="activo" id="barraActivo"><b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Pacientes».</small></div>
     <span class="estado-guardado" id="estadoGuardado"></span>
-    <button class="btn-sync" id="btnSync" onclick="sincronizar()" title="Sube los cambios a tu Google Sheet y trae lo que haya allí">
-      ⟳ Sincronizar <span class="contador" id="contadorPend">0</span>
+    <button class="btn-sync" id="btnSync" onclick="sincronizar()" title="Guardar en la nube (Google Drive)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
+      <span id="syncTexto">Nube</span> <span class="contador" id="contadorPend">0</span>
     </button>
-    <button class="claro mini" onclick="abrirConfig()" title="Configurar Google Sheets y copias de seguridad">⚙</button>
+    <button class="claro mini" onclick="abrirConfig()" title="Nube (Google Drive) y copias de seguridad">⚙</button>
   </div>
 
   <nav class="tabs" id="tabs">
-    <button class="tab activa" data-tab="paciente">1. Paciente</button>
+    <button class="tab activa" data-tab="pacientes">🔍 Pacientes</button>
+    <button class="tab" data-tab="paciente">1. Paciente</button>
     <button class="tab" data-tab="basicas">2. Básicas <span class="pill" id="pill-basicas">0/4</span></button>
     <button class="tab" data-tab="pliegues">3. Pliegues <span class="pill" id="pill-pliegues">0/8</span></button>
     <button class="tab" data-tab="perimetros">4. Perímetros <span class="pill" id="pill-perimetros">0/5</span></button>
@@ -224,16 +232,18 @@
   </nav>
 
   <!-- ===================== 1. PACIENTE ===================== -->
-  <section class="panel activo" id="panel-paciente">
-    <h2>Paciente y evaluación</h2>
-
-    <h3>Buscar un paciente ya evaluado</h3>
+  <section class="panel activo" id="panel-pacientes">
+    <h2>Pacientes</h2>
+    <p class="nota-metodo" style="margin-top:0;">Busca un paciente ya evaluado y pulsa su nombre para abrirlo en la pestaña «Paciente», o crea uno nuevo.</p>
     <div class="buscador">
       <input type="text" id="buscar" placeholder="Nombre o documento…" oninput="renderListaPacientes()">
       <button onclick="nuevoPaciente()">+ Nuevo paciente</button>
     </div>
-    <div class="lista-pacientes" id="listaPacientes"></div>
+    <div class="lista-pacientes" id="listaPacientes" style="max-height:none;"></div>
+  </section>
 
+  <section class="panel" id="panel-paciente">
+    <h2>Paciente y evaluación</h2>
     <div id="bloquePaciente" style="display:none;">
       <h3>Datos del paciente</h3>
       <div class="fila">
@@ -277,7 +287,11 @@
         </div>
         <label for="e_notas">Observaciones (condiciones de la medición, ejercicio previo, hidratación, ciclo menstrual, etc.)</label>
         <textarea id="e_notas" data-e="notas" rows="3"></textarea>
-        <div class="ayuda">Las medidas se guardan solas en este equipo a medida que escribes. Puedes cerrar la página y volver luego: busca al paciente, pulsa «Continuar» en la evaluación y sigue llenando. Pulsa <b>Sincronizar</b> para subir todo a tu Google Sheet y verlo desde otro equipo.</div>
+        <div class="ayuda">Las medidas se guardan solas en este equipo a medida que escribes. Puedes cerrar la página y volver luego: búscalo en «Pacientes», pulsa «Continuar» en la evaluación y sigue llenando. El botón de la <b>nube</b> sube todo a tu Google Drive; además se sincroniza solo cada vez que cambias de pestaña.</div>
+      </div>
+      <div class="nav-panel" style="border-top:1px solid #eef0ee;padding-top:14px;">
+        <button class="peligro mini" onclick="eliminarPaciente()">🗑 Eliminar este paciente</button>
+        <button onclick="irA('basicas')">Básicas →</button>
       </div>
     </div>
   </section>
@@ -404,7 +418,7 @@
     </div>
     <p class="nota-metodo" id="cfgEstado"></p>
     <div class="ayuda">
-      <b>Privacidad.</b> Cada persona entra con su propia cuenta y sus datos quedan solo en su Drive: ni el autor de la página ni otros usuarios pueden verlos. La página pide el permiso mínimo de Google (<i>drive.file</i>): solo puede abrir la hoja que ella misma creó, no el resto de tu Drive. La sesión de Google dura cerca de una hora; después, «Sincronizar» la renueva con un clic.
+      <b>Privacidad.</b> Cada persona entra con su propia cuenta y sus datos quedan solo en su Drive: ni el autor de la página ni otros usuarios pueden verlos. La página pide el permiso mínimo de Google (<i>drive.file</i>): solo puede abrir la hoja que ella misma creó, no el resto de tu Drive. La sesión de Google dura cerca de una hora; después, el botón de la nube la renueva con un clic.
     </div>
     <p class="nota-metodo">Si Google muestra «Google no verificó esta app», es porque la página es de uso personal y no pasó por la verificación pública de Google. Pulsa «Continuar» solo si confías en esta página.</p>
 
@@ -773,10 +787,15 @@ function categoriaSomatotipo(a, b, c) {
 // =====================================================================
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => irA(b.dataset.tab)));
 function irA(tab) {
-  if (tab !== "paciente" && !evalActual) {
-    toast("Primero crea o selecciona un paciente y una evaluación", true);
+  if (tab !== "pacientes" && !pacActual) {
+    toast("Primero crea o selecciona un paciente", true);
+    tab = "pacientes";
+  } else if (tab !== "pacientes" && tab !== "paciente" && !evalActual) {
+    toast("Primero crea o abre una evaluación de este paciente", true);
     tab = "paciente";
   }
+  const anterior = document.querySelector(".tab.activa");
+  if (anterior && anterior.dataset.tab !== tab) sincronizarAuto();
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("activa", b.dataset.tab === tab));
   document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("activo", p.id === "panel-" + tab));
   if (tab === "resultados") renderResultados();
@@ -919,7 +938,7 @@ function renderListaPacientes() {
     .filter((p) => !q || normalizar(p.nombre).includes(q) || normalizar(p.documento).includes(q))
     .sort((a, b) => (b.actualizado || "").localeCompare(a.actualizado || ""));
   if (!lista.length) {
-    cont.innerHTML = `<div class="vacio">${pacientesVisibles().length ? "Ningún paciente coincide con la búsqueda." : "Aún no hay pacientes en este equipo. Crea uno nuevo o pulsa «Sincronizar» para traer los de tu Google Sheet."}</div>`;
+    cont.innerHTML = `<div class="vacio">${pacientesVisibles().length ? "Ningún paciente coincide con la búsqueda." : "Aún no hay pacientes en este equipo. Crea uno nuevo o pulsa el botón de la nube para traer los de tu Google Drive."}</div>`;
     return;
   }
   cont.innerHTML = lista.map((p) => {
@@ -942,6 +961,7 @@ function nuevoPaciente() {
   evalActual = null;
   nuevaEvaluacion(true);
   guardarDB();
+  irA("paciente");
   setTimeout(() => document.getElementById("p_nombre").focus(), 50);
 }
 
@@ -951,6 +971,20 @@ function seleccionarPaciente(pid) {
   evalActual = evs.length ? evs[evs.length - 1].id : null;
   refrescarTodo();
   localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ p: pacActual, e: evalActual }));
+  irA("paciente");
+}
+
+function eliminarPaciente() {
+  const p = db.pacientes[pacActual];
+  if (!p) return;
+  const evs = evaluacionesDe(p.id);
+  if (!confirm(`¿Eliminar a ${p.nombre || "este paciente"} y sus ${evs.length} evaluación(es)?\n\nSe quitará de esta página en todos tus equipos al sincronizar. En tu hoja de Google Sheets las filas quedan marcadas como «eliminado».`)) return;
+  p.eliminado = true; marcarCambio(p);
+  evs.forEach((e) => { e.eliminado = true; marcarCambio(e); });
+  pacActual = null; evalActual = null;
+  guardarDB(); refrescarTodo();
+  irA("pacientes");
+  toast("Paciente eliminado");
 }
 
 function nuevaEvaluacion(silencioso) {
@@ -1028,7 +1062,7 @@ document.querySelectorAll("[data-e]").forEach((el) => {
 function actualizarBarra() {
   const b = document.getElementById("barraActivo");
   const p = db.pacientes[pacActual];
-  if (!p) { b.innerHTML = "<b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Paciente».</small>"; return; }
+  if (!p) { b.innerHTML = "<b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Pacientes».</small>"; return; }
   const ev = db.evaluaciones[evalActual];
   const edad = edadDecimal(p.fechaNac, ev && ev.fecha);
   b.innerHTML = `<b>${esc(p.nombre || "(sin nombre)")}</b>${p.documento ? " · " + esc(p.documento) : ""}
@@ -1365,6 +1399,14 @@ async function descargarPDF() {
   const R = calcular(ev, pac), V = R.V;
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
+  // La fuente estándar del PDF (Helvetica, WinAnsi) no tiene Σ, −, ≥, ∛ ni Δ: se reemplazan antes de escribir
+  const limpiarPdf = (t) => (Array.isArray(t) ? t.map(limpiarPdf) : String(t)
+    .replace(/Σ\s?(\d)/g, "Suma $1").replace(/Σ/g, "Suma").replace(/[−–]/g, "-").replace(/≥/g, ">=").replace(/≤/g, "<=")
+    .replace(/∛/g, "raíz cúbica de ").replace(/Δ/g, "Dif. ").replace(/√/g, "raíz de ").replace(/[“”]/g, '"'));
+  const textoOrig = doc.text.bind(doc), dividirOrig = doc.splitTextToSize.bind(doc), anchoOrig = doc.getTextWidth.bind(doc);
+  doc.text = (t, ...r) => textoOrig(limpiarPdf(t), ...r);
+  doc.splitTextToSize = (t, ...r) => dividirOrig(limpiarPdf(t), ...r);
+  doc.getTextWidth = (t) => anchoOrig(limpiarPdf(t));
   const logo = await cargarImagenComoDataURL("logo-pdf.png");
   const dimLogo = logo ? await dimensionesImagen(logo) : null;
 
@@ -1589,10 +1631,31 @@ function pendientes() {
 }
 function actualizarContadorPendientes() {
   const n = pendientes();
-  document.getElementById("contadorPend").textContent = n;
-  document.getElementById("btnSync").title = cfg.hojaId
-    ? `${n} registro(s) sin subir a tu hoja de Google Sheets`
-    : "Conecta primero tu cuenta de Google (botón ⚙)";
+  const btn = document.getElementById("btnSync"), txt = document.getElementById("syncTexto"), cont = document.getElementById("contadorPend");
+  if (!btn || sincronizando) return;
+  cont.textContent = n;
+  btn.classList.remove("al-dia", "sin-nube", "reconectar");
+  if (!cfg.hojaId) {
+    btn.classList.add("sin-nube"); txt.textContent = "Conectar nube"; cont.style.display = "none";
+    btn.title = "Tus datos solo están en este navegador. Pulsa para conectar tu Google Drive.";
+  } else if (!tokenVigente()) {
+    btn.classList.add("reconectar"); txt.textContent = n ? "Reconectar y subir" : "Reconectar nube"; cont.style.display = n ? "" : "none";
+    btn.title = "La sesión de Google venció. Pulsa para renovarla y sincronizar.";
+  } else if (n) {
+    txt.textContent = "Subir a la nube"; cont.style.display = "";
+    btn.title = `${n} cambio(s) sin subir a tu Google Drive`;
+  } else {
+    btn.classList.add("al-dia"); txt.textContent = "En la nube ✓"; cont.style.display = "none";
+    btn.title = "Todo está guardado en tu Google Drive" + (cfg.ultimaSync ? " · " + new Date(cfg.ultimaSync).toLocaleString("es-CO") : "");
+  }
+}
+// Sincronización automática al cambiar de pestaña: solo si la sesión de Google sigue vigente (sin ventanas emergentes)
+let ultimaAuto = 0;
+function sincronizarAuto() {
+  if (!cfg.hojaId || !googleConfigurado() || sincronizando || !tokenVigente()) { actualizarContadorPendientes(); return; }
+  if (!pendientes() && Date.now() - ultimaAuto < 30000) return;
+  ultimaAuto = Date.now();
+  sincronizar(true);
 }
 function resumenEval(e) {
   const pac = db.pacientes[e.pacienteId] || {};
@@ -1696,6 +1759,16 @@ async function asegurarHoja() {
       ] }),
     });
   }
+  // Cuenta y nombre del archivo, para mostrarlos en ⚙ (about.get funciona con el permiso drive.file)
+  try {
+    const [yo, arch] = await Promise.all([
+      api("https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)"),
+      api(`${DRIVE}/${cfg.hojaId}?fields=name`),
+    ]);
+    cfg.cuenta = yo.user ? (yo.user.emailAddress || yo.user.displayName) : cfg.cuenta;
+    cfg.cuentaNombre = yo.user ? yo.user.displayName : "";
+    cfg.hojaNombre = arch.name;
+  } catch (e) {}
   localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
   return cfg.hojaId;
 }
@@ -1730,13 +1803,13 @@ async function leerPestana(nombre, cols) {
 }
 
 let sincronizando = false;
-async function sincronizar() {
+async function sincronizar(silencioso) {
   if (sincronizando) return;
   if (!googleConfigurado()) { abrirConfig(); return; }
   if (!cfg.hojaId && !cfg.conectado) { abrirConfig(); return; }
   sincronizando = true;
   const btn = document.getElementById("btnSync");
-  btn.disabled = true; btn.firstChild.textContent = "⟳ Sincronizando… ";
+  btn.disabled = true; btn.classList.add("girando"); document.getElementById("syncTexto").textContent = "Sincronizando…";
   try {
     await obtenerToken(false);
     await asegurarHoja();
@@ -1783,12 +1856,14 @@ async function sincronizar() {
     localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
     guardarDB();
     refrescarTodo();
-    toast(`Sincronizado con Google Sheets: ${subidos} subido(s), ${bajados} traído(s)`);
+    if (!silencioso || bajados) toast(`Nube sincronizada: ${subidos} subido(s), ${bajados} traído(s)`);
   } catch (err) {
-    toast("No se pudo sincronizar: " + err.message + ". Los datos siguen guardados en este equipo.", true);
+    if (silencioso) document.getElementById("estadoGuardado").textContent = "⚠ Sin sincronizar: " + err.message;
+    else toast("No se pudo sincronizar: " + err.message + ". Los datos siguen guardados en este equipo.", true);
   } finally {
     sincronizando = false;
-    btn.disabled = false; btn.firstChild.textContent = "⟳ Sincronizar ";
+    btn.disabled = false; btn.classList.remove("girando");
+    actualizarContadorPendientes();
     actualizarEstadoConfig();
   }
 }
@@ -1804,7 +1879,11 @@ function actualizarEstadoConfig() {
   }
   btnC.disabled = false;
   if (cfg.hojaId) {
-    est.innerHTML = `✓ Conectado a tu hoja de Google Sheets.${cfg.ultimaSync ? " Última sincronización: " + new Date(cfg.ultimaSync).toLocaleString("es-CO") : ""}`;
+    est.innerHTML = `<span style="display:block;font-size:0.86rem;color:#1c1f1e;line-height:1.6;">
+      ✓ <b>Sincronizado con Google Drive</b><br>
+      Cuenta: <b>${esc(cfg.cuenta || "—")}</b>${cfg.cuentaNombre && cfg.cuentaNombre !== cfg.cuenta ? " (" + esc(cfg.cuentaNombre) + ")" : ""}<br>
+      Archivo: <b>${esc(cfg.hojaNombre || NOMBRE_HOJA)}</b><br>
+      Última sincronización: ${cfg.ultimaSync ? new Date(cfg.ultimaSync).toLocaleString("es-CO") : "—"}${tokenVigente() ? "" : " · la sesión de Google venció: pulsa el botón de la nube para renovarla"}</span>`;
     btnC.textContent = "Cambiar de cuenta"; btnD.style.display = ""; link.style.display = "";
     link.href = `https://docs.google.com/spreadsheets/d/${cfg.hojaId}/edit`;
   } else {
@@ -1839,7 +1918,7 @@ function desconectarGoogle() {
   if (!confirm("¿Desconectar este navegador de Google? Los datos guardados aquí y en tu hoja no se borran.")) return;
   if (tokenGoogle && window.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(tokenGoogle.valor, () => {});
   tokenGoogle = null; sessionStorage.removeItem("isak1_token");
-  delete cfg.hojaId; delete cfg.conectado; delete cfg.ultimaSync;
+  delete cfg.hojaId; delete cfg.conectado; delete cfg.ultimaSync; delete cfg.cuenta; delete cfg.cuentaNombre; delete cfg.hojaNombre;
   localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
   actualizarEstadoConfig(); actualizarContadorPendientes();
 }
@@ -1892,6 +1971,11 @@ construirTablas();
   } catch (e) {}
   refrescarTodo();
   if (pendientes() === 0) document.getElementById("estadoGuardado").textContent = "";
+  if (pacActual) irA("paciente");
+  if (cfg.hojaId && googleConfigurado()) {
+    cargarGIS().catch(() => {});     // precarga para que renovar la sesión abra la ventana de Google sin demora
+    if (tokenVigente()) sincronizar(true);
+  }
 })();
 </script>
 </body>
