@@ -1724,6 +1724,21 @@ const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
 const colLetra = (n) => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 
+// Cuenta de Google y nombre del archivo, para mostrarlos en ⚙ (about.get funciona con el permiso drive.file).
+// Cada consulta va por separado: si una falla, la otra igual se guarda.
+async function leerCuenta() {
+  if (!cfg.hojaId || !tokenVigente()) return;
+  try {
+    const yo = await api("https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)");
+    if (yo && yo.user) { cfg.cuenta = yo.user.emailAddress || yo.user.displayName; cfg.cuentaNombre = yo.user.displayName || ""; }
+  } catch (e) { console.warn("No se pudo leer la cuenta de Google:", e.message); }
+  try {
+    const arch = await api(`${DRIVE}/${cfg.hojaId}?fields=name`);
+    if (arch && arch.name) cfg.hojaNombre = arch.name;
+  } catch (e) { console.warn("No se pudo leer el nombre del archivo:", e.message); }
+  localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+}
+
 // Busca la hoja de la página en el Drive del usuario; si no existe, la crea.
 async function asegurarHoja() {
   if (cfg.hojaId) {
@@ -1759,16 +1774,7 @@ async function asegurarHoja() {
       ] }),
     });
   }
-  // Cuenta y nombre del archivo, para mostrarlos en ⚙ (about.get funciona con el permiso drive.file)
-  try {
-    const [yo, arch] = await Promise.all([
-      api("https://www.googleapis.com/drive/v3/about?fields=user(displayName,emailAddress)"),
-      api(`${DRIVE}/${cfg.hojaId}?fields=name`),
-    ]);
-    cfg.cuenta = yo.user ? (yo.user.emailAddress || yo.user.displayName) : cfg.cuenta;
-    cfg.cuentaNombre = yo.user ? yo.user.displayName : "";
-    cfg.hojaNombre = arch.name;
-  } catch (e) {}
+  await leerCuenta();
   localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
   return cfg.hojaId;
 }
@@ -1881,7 +1887,7 @@ function actualizarEstadoConfig() {
   if (cfg.hojaId) {
     est.innerHTML = `<span style="display:block;font-size:0.86rem;color:#1c1f1e;line-height:1.6;">
       ✓ <b>Sincronizado con Google Drive</b><br>
-      Cuenta: <b>${esc(cfg.cuenta || "—")}</b>${cfg.cuentaNombre && cfg.cuentaNombre !== cfg.cuenta ? " (" + esc(cfg.cuentaNombre) + ")" : ""}<br>
+      Cuenta: <b>${esc(cfg.cuenta || (tokenVigente() ? "consultando…" : "—"))}</b>${cfg.cuentaNombre && cfg.cuentaNombre !== cfg.cuenta ? " (" + esc(cfg.cuentaNombre) + ")" : ""}<br>
       Archivo: <b>${esc(cfg.hojaNombre || NOMBRE_HOJA)}</b><br>
       Última sincronización: ${cfg.ultimaSync ? new Date(cfg.ultimaSync).toLocaleString("es-CO") : "—"}${tokenVigente() ? "" : " · la sesión de Google venció: pulsa el botón de la nube para renovarla"}</span>`;
     btnC.textContent = "Cambiar de cuenta"; btnD.style.display = ""; link.style.display = "";
@@ -1893,6 +1899,8 @@ function actualizarEstadoConfig() {
 }
 function abrirConfig() {
   actualizarEstadoConfig();
+  // Hojas conectadas antes de que la página guardara la cuenta: se consulta al abrir ⚙
+  if (cfg.hojaId && (!cfg.cuenta || !cfg.hojaNombre) && tokenVigente()) leerCuenta().then(actualizarEstadoConfig);
   document.getElementById("modalConfig").classList.add("abierto");
 }
 function cerrarConfig() { document.getElementById("modalConfig").classList.remove("abierto"); }
