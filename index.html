@@ -48,9 +48,10 @@
     height:100%; padding:18px; display:flex; flex-direction:column; align-items:center; justify-content:center;
     text-align:center; gap:10px;
   }
-  .card .icono{ font-size:2.2rem; line-height:1; }
+  .card .icono{ width:56px; height:56px; border-radius:50%; background:#e6f3f2; display:flex; align-items:center; justify-content:center; }
+  .card .icono svg{ width:28px; height:28px; fill:none; stroke:var(--teal); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   .card h3{ margin:0; color:var(--azul-oscuro); font-size:1rem; line-height:1.3; }
-  .card .pista{ font-size:0.72rem; color:#8a918f; }
+  .card .pista{ font-size:0.72rem; color:var(--teal); font-weight:600; letter-spacing:.02em; text-transform:uppercase; }
   .card .info{
     position:absolute; inset:0; background:var(--azul-oscuro); color:#fff;
     padding:14px 16px; display:flex; flex-direction:column; gap:8px;
@@ -70,9 +71,7 @@
   @media (hover:hover){
     .card:hover .info{ opacity:1; visibility:visible; transform:none; }
     .card:hover{ border-color:var(--teal); box-shadow:0 6px 18px rgba(0,45,79,.18); transform:translateY(-2px); }
-    .card .pista .tactil{ display:none; }
   }
-  @media (hover:none){ .card .pista .raton{ display:none; } }
   footer{ text-align:center; font-size:0.78rem; color:#777; padding:26px 20px 20px; border-top:1px solid var(--gris-borde); margin-top:12px; }
   .footer-contacto{ display:flex; justify-content:center; align-items:center; gap:22px; flex-wrap:wrap; margin-bottom:12px; }
   .footer-contacto a{ display:inline-flex; align-items:center; gap:6px; color:var(--azul-oscuro); text-decoration:none; font-size:0.85rem; font-weight:600; }
@@ -131,16 +130,16 @@
 
 <main>
   <div class="intro">
-    <h2 style="margin-top:0;">Tests de campo y laboratorio disponibles</h2>
-    <p>Proformas de los tests de campo y laboratorio de la especialización, con cálculo automático y PDF descargable, según el protocolo original de cada test.</p>
+    <h2 style="margin-top:0;">Tests de campo y laboratorio</h2>
+    <p>Del protocolo al informe: proformas con cálculo automático y PDF listo para entregar.</p>
   </div>
 
   <div class="cards">
     <div class="card" tabindex="0">
       <div class="frente">
-        <span class="icono" aria-hidden="true">🚶</span>
+        <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></svg></span>
         <h3>Test de caminata de 1 milla (Rockport)</h3>
-        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+        <span class="pista">Ver detalles</span>
       </div>
       <div class="info">
         <h3>Test de caminata de 1 milla (Rockport)</h3>
@@ -150,9 +149,9 @@
     </div>
     <div class="card" tabindex="0">
       <div class="frente">
-        <span class="icono" aria-hidden="true">🏃</span>
+        <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
         <h3>Test de Bruce en cinta</h3>
-        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+        <span class="pista">Ver detalles</span>
       </div>
       <div class="info">
         <h3>Test de Bruce en cinta</h3>
@@ -162,9 +161,9 @@
     </div>
     <div class="card" tabindex="0">
       <div class="frente">
-        <span class="icono" aria-hidden="true">💧</span>
+        <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/></svg></span>
         <h3>Tasa de sudoración e hidratación</h3>
-        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+        <span class="pista">Ver detalles</span>
       </div>
       <div class="info">
         <h3>Tasa de sudoración e hidratación</h3>
@@ -174,9 +173,9 @@
     </div>
     <div class="card" tabindex="0">
       <div class="frente">
-        <span class="icono" aria-hidden="true">📏</span>
+        <span class="icono" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg></span>
         <h3>Proforma antropométrica ISAK 1</h3>
-        <span class="pista"><span class="raton">Pasa el cursor para ver más</span><span class="tactil">Toca para ver más</span></span>
+        <span class="pista">Ver detalles</span>
       </div>
       <div class="info">
         <h3>Proforma antropométrica ISAK 1</h3>
