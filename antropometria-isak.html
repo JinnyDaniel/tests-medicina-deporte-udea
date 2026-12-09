@@ -179,6 +179,24 @@
     table.medidas input{ min-width:54px; }
     header img.logo-personal{ height:56px; }
   }
+  /* Selector de perfil */
+  .selector-perfil{ display:flex; align-items:stretch; gap:8px; flex-wrap:wrap; margin:6px 0 18px; padding:10px; background:#fff;
+    border:1px solid var(--gris-borde); border-radius:12px; }
+  .selector-perfil .sp-et{ align-self:center; font-size:0.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#666; margin:0 6px 0 4px; }
+  .selector-perfil button{ flex:1; min-width:180px; display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left;
+    background:#f5f6f5; color:var(--azul-oscuro); border:2px solid transparent; border-radius:9px; padding:9px 14px; cursor:pointer; }
+  .selector-perfil button b{ font-size:0.98rem; }
+  .selector-perfil button small{ font-size:0.74rem; color:#666; font-weight:400; }
+  .selector-perfil button[aria-checked="true"]{ background:#e6f3f2; border-color:var(--teal); }
+  .selector-perfil button[aria-checked="true"] b::before{ content:"● "; color:var(--teal); }
+  .badge-perfil{ display:inline-block; vertical-align:middle; font-size:0.68rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
+    background:var(--teal); color:#fff; padding:3px 9px; border-radius:20px; margin-left:6px; }
+  body.perfil-restringido .solo-completo{ display:none !important; }
+  #tabla-longitudes tr.solo-completo td.nom::after{ display:none; }
+  tr.solo-completo td.nom::after{ content:"completo"; margin-left:6px; font-size:0.62rem; font-weight:700; text-transform:uppercase; color:var(--teal);
+    border:1px solid var(--teal); border-radius:10px; padding:0 5px; vertical-align:middle; }
+  .kerr-barra{ display:flex; height:26px; border-radius:6px; overflow:hidden; margin:8px 0 4px; }
+  .kerr-barra div{ display:flex; align-items:center; justify-content:center; color:#fff; font-size:0.72rem; font-weight:700; white-space:nowrap; overflow:hidden; }
 </style>
 </head>
 <body>
@@ -207,8 +225,16 @@
 </header>
 
 <main>
-  <h1 class="titulo-pagina">Proforma antropométrica ISAK nivel 1</h1>
-  <p class="subtitulo-pagina">Perfil restringido — Normas Internacionales para la Valoración Antropométrica (ISAK)</p>
+  <h1 class="titulo-pagina">Proforma antropométrica ISAK</h1>
+  <p class="subtitulo-pagina" id="subtituloPerfil">Perfil restringido — Normas Internacionales para la Valoración Antropométrica (ISAK)</p>
+
+  <div class="selector-perfil" role="radiogroup" aria-label="Perfil antropométrico">
+    <span class="sp-et">Perfil de medición</span>
+    <button type="button" role="radio" data-perfil="restringido" onclick="cambiarPerfil('restringido')">
+      <b>Perfil restringido</b><small id="spRestringido">ISAK nivel 1</small></button>
+    <button type="button" role="radio" data-perfil="completo" onclick="cambiarPerfil('completo')">
+      <b>Perfil completo</b><small id="spCompleto">ISAK nivel 2 · incluye Kerr</small></button>
+  </div>
 
   <div class="barra-estado">
     <div class="activo" id="barraActivo"><b>Sin paciente seleccionado</b><small>Crea o busca un paciente en la pestaña «Pacientes».</small></div>
@@ -225,10 +251,11 @@
     <button class="tab" data-tab="paciente">1. Paciente</button>
     <button class="tab" data-tab="basicas">2. Básicas <span class="pill" id="pill-basicas">0/4</span></button>
     <button class="tab" data-tab="pliegues">3. Pliegues <span class="pill" id="pill-pliegues">0/8</span></button>
-    <button class="tab" data-tab="perimetros">4. Perímetros <span class="pill" id="pill-perimetros">0/5</span></button>
-    <button class="tab" data-tab="diametros">5. Diámetros <span class="pill" id="pill-diametros">0/3</span></button>
-    <button class="tab" data-tab="resultados">6. Resultados</button>
-    <button class="tab" data-tab="informe">7. Informe</button>
+    <button class="tab" data-tab="perimetros"><span class="tn">4.</span> Perímetros <span class="pill" id="pill-perimetros">0/5</span></button>
+    <button class="tab solo-completo" data-tab="longitudes"><span class="tn">5.</span> Longitudes <span class="pill" id="pill-longitudes">0/9</span></button>
+    <button class="tab" data-tab="diametros"><span class="tn">5.</span> Diámetros <span class="pill" id="pill-diametros">0/3</span></button>
+    <button class="tab" data-tab="resultados"><span class="tn">6.</span> Resultados</button>
+    <button class="tab" data-tab="informe"><span class="tn">7.</span> Informe</button>
   </nav>
 
   <!-- ===================== 1. PACIENTE ===================== -->
@@ -315,14 +342,21 @@
     <h2>Perímetros (cm)</h2>
     <div class="ayuda">Cinta metálica inextensible, técnica de manos cruzadas, perpendicular al eje del segmento y sin comprimir la piel. Umbral para 3.ª toma: diferencia &gt; 1 %.</div>
     <div class="scroll-x"><table class="medidas" id="tabla-perimetros"></table></div>
-    <div class="nav-panel"><button class="secundario" onclick="irA('pliegues')">← Pliegues</button><button onclick="irA('diametros')">Diámetros →</button></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('pliegues')">← Pliegues</button><button onclick="irA(perfilCompleto() ? 'longitudes' : 'diametros')" id="navPerSig">Diámetros →</button></div>
+  </section>
+
+  <section class="panel" id="panel-longitudes">
+    <h2>Longitudes y alturas (cm) <span class="badge-perfil">Perfil completo</span></h2>
+    <div class="ayuda">Segmómetro o antropómetro. Las alturas se miden desde el suelo; si usas un cajón, suma su altura al valor leído. Las longitudes se toman entre puntos anatómicos marcados previamente. Umbral para 3.ª toma: diferencia &gt; 1 %.</div>
+    <div class="scroll-x"><table class="medidas" id="tabla-longitudes"></table></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA('perimetros')">← Perímetros</button><button onclick="irA('diametros')">Diámetros →</button></div>
   </section>
 
   <section class="panel" id="panel-diametros">
     <h2>Diámetros óseos (cm)</h2>
     <div class="ayuda">Antropómetro o calibre de ramas cortas, presión firme sobre el hueso para reducir el tejido blando. Umbral para 3.ª toma: diferencia &gt; 1 %.</div>
     <div class="scroll-x"><table class="medidas" id="tabla-diametros"></table></div>
-    <div class="nav-panel"><button class="secundario" onclick="irA('perimetros')">← Perímetros</button><button onclick="irA('resultados')">Resultados →</button></div>
+    <div class="nav-panel"><button class="secundario" onclick="irA(perfilCompleto() ? 'longitudes' : 'perimetros')" id="navDiaAnt">← Perímetros</button><button onclick="irA('resultados')">Resultados →</button></div>
   </section>
 
   <!-- ===================== 6. RESULTADOS ===================== -->
@@ -357,6 +391,12 @@
     <label for="ecuacionRef" style="max-width:420px;">Ecuación de referencia para el informe y el historial</label>
     <select id="ecuacionRef" style="max-width:420px;" onchange="cambiarEcuacionRef()"></select>
 
+    <div id="bloqueKerr" class="solo-completo">
+      <h3>Fraccionamiento en 5 componentes (Kerr, 1988) <span class="badge-perfil">Perfil completo</span></h3>
+      <div id="kerrContenido"></div>
+      <p class="nota-metodo">Cada masa se predice con la estrategia Phantom (Ross y Wilson): Z = (Σ · 170,18/talla − P) / s y masa = (Z · s + P) / (170,18/talla)³. <b>Piel</b>: superficie corporal × grosor (2,07 mm en hombres, 1,96 mm en mujeres) × 1,05. <b>Adiposa</b>: Σ6 pliegues. <b>Muscular</b>: perímetros de brazo, tórax, muslo medio y pantorrilla corregidos por su pliegue, más antebrazo. <b>Ósea</b>: biacromial, biiliocrestal, 2 × húmero y 2 × fémur, más la cabeza a partir de su perímetro. <b>Residual</b>: cintura corregida por el pliegue abdominal, transverso y anteroposterior del tórax, escalados por la talla sentado. Los porcentajes se expresan sobre la masa estimada; una diferencia con la masa medida de hasta ±5 % se considera aceptable. El modelo se desarrolló con los datos de disección de cadáveres de Bruselas.</p>
+    </div>
+
     <h3>Calidad de la medición (error técnico)</h3>
     <div class="scroll-x"><table class="res" id="tablaCalidad"></table></div>
     <p class="nota-metodo" id="notaCalidad"></p>
@@ -378,7 +418,8 @@
       Ross WD, Wilson NC. Phantom stratagem, 1974. ·
       Rocha MSL, 1975 (masa ósea). ·
       Alvero-Cruz JR y cols. Documento de consenso GREC-FEMEDE. <i>Arch Med Deporte</i> 2009;26(131):166-79. ·
-      Esparza F, 1993 (error técnico de medición).
+      Esparza F, 1993 (error técnico de medición). ·
+      Kerr DA. <i>An anthropometric method for the fractionation of skin, adipose, bone, muscle and residual tissue masses in males and females age 6 to 77 years</i>. Tesis, Simon Fraser University; 1988.
     </div>
     <div class="nav-panel"><button class="secundario" onclick="irA('diametros')">← Diámetros</button><button onclick="irA('informe')">Informe →</button></div>
   </section>
@@ -456,7 +497,7 @@
 <script>
 "use strict";
 // =====================================================================
-//  DEFINICIÓN DE LAS MEDIDAS DEL PERFIL RESTRINGIDO ISAK
+//  MEDIDAS ISAK: perfil restringido y, con c: true, las que solo pide el perfil completo
 // =====================================================================
 const UMBRAL = { pliegue: 5, otra: 1 }; // % de diferencia entre 1.ª y 2.ª toma que obliga a una 3.ª
 const MEDIDAS = [
@@ -487,26 +528,73 @@ const MEDIDAS = [
   { id: "pantorrillaMedial", g: "pliegues", n: "Pantorrilla medial", u: "mm", t: "pliegue", min: 2, max: 60,
     info: "Pliegue vertical en la cara medial de la pierna, al nivel del perímetro máximo (marcado). Pie apoyado en un cajón con rodilla a 90°." },
   // Perímetros
+  { id: "cabeza", g: "perimetros", n: "Cabeza", u: "cm", t: "otra", min: 48, max: 66, c: true,
+    info: "Perímetro máximo de la cabeza, inmediatamente por encima de la glabela, con la cabeza en el plano de Frankfort. Cinta firme para comprimir el pelo." },
+  { id: "cuello", g: "perimetros", n: "Cuello", u: "cm", t: "otra", min: 25, max: 55, c: true,
+    info: "Inmediatamente por encima del cartílago tiroides, perpendicular al eje del cuello, con la cabeza en el plano de Frankfort. Sin comprimir la piel." },
   { id: "brazoRelajado", g: "perimetros", n: "Brazo relajado", u: "cm", t: "otra", min: 15, max: 60,
     info: "A la altura del punto medio acromiale-radiale, perpendicular al eje del brazo, con el brazo relajado al costado." },
   { id: "brazoContraido", g: "perimetros", n: "Brazo flexionado y contraído", u: "cm", t: "otra", min: 15, max: 65,
     info: "Perímetro máximo del brazo con el hombro flexionado hasta la horizontal, antebrazo en supinación y codo a ≈45°, con contracción máxima del bíceps. Se usa en la mesomorfia." },
+  { id: "antebrazo", g: "perimetros", n: "Antebrazo (máximo)", u: "cm", t: "otra", min: 18, max: 45, c: true,
+    info: "Perímetro máximo del antebrazo, distal a los epicóndilos, con el brazo relajado al costado, el codo extendido y el antebrazo en supinación." },
+  { id: "muneca", g: "perimetros", n: "Muñeca", u: "cm", t: "otra", min: 12, max: 25, c: true,
+    info: "Perímetro mínimo distal a las apófisis estiloides, con el antebrazo en supinación." },
+  { id: "mesoesternal", g: "perimetros", n: "Tórax mesoesternal", u: "cm", t: "otra", min: 60, max: 150, c: true,
+    info: "Al nivel del mesoesternale, al final de una espiración normal, con los brazos ligeramente abducidos. Se usa corregido por el pliegue subescapular en el modelo de Kerr." },
   { id: "cintura", g: "perimetros", n: "Cintura (mínima)", u: "cm", t: "otra", min: 45, max: 180,
     info: "En la zona más estrecha entre el borde costal inferior y la cresta ilíaca, al final de una espiración normal. Si no hay un estrechamiento evidente, en el punto medio entre ambos." },
   { id: "cadera", g: "perimetros", n: "Cadera (glúteo)", u: "cm", t: "otra", min: 60, max: 180,
     info: "En el nivel de máxima protrusión posterior de los glúteos, pies juntos y glúteos relajados, cinta horizontal." },
+  { id: "musloGluteo", g: "perimetros", n: "Muslo (1 cm bajo el pliegue glúteo)", u: "cm", t: "otra", min: 35, max: 90, c: true,
+    info: "1 cm por debajo del pliegue glúteo, perpendicular al eje del muslo, de pie con los pies algo separados y el peso distribuido." },
+  { id: "musloMedio", g: "perimetros", n: "Muslo medio", u: "cm", t: "otra", min: 30, max: 85, c: true,
+    info: "En el punto medio trochanterion–tibiale laterale (marcado), perpendicular al eje del muslo, de pie con el peso distribuido. Se usa corregido por el pliegue de muslo en el modelo de Kerr." },
   { id: "pantorrilla", g: "perimetros", n: "Pantorrilla (máxima)", u: "cm", t: "otra", min: 20, max: 60,
     info: "Perímetro máximo de la pierna, de pie con el peso distribuido en ambos pies. Ese nivel se marca para el pliegue de pantorrilla medial." },
+  { id: "tobillo", g: "perimetros", n: "Tobillo (mínimo)", u: "cm", t: "otra", min: 15, max: 35, c: true,
+    info: "Perímetro mínimo de la pierna, por encima del sphyrion tibiale, de pie con el peso distribuido." },
+  // Longitudes y alturas (solo perfil completo)
+  { id: "acromialeRadiale", g: "longitudes", n: "Acromiale–radiale (brazo)", u: "cm", t: "otra", min: 20, max: 45, c: true,
+    info: "Distancia entre el acromiale y el radiale, con el brazo relajado al costado. Segmómetro o antropómetro." },
+  { id: "radialeStylion", g: "longitudes", n: "Radiale–stylion (antebrazo)", u: "cm", t: "otra", min: 15, max: 35, c: true,
+    info: "Distancia entre el radiale y el stylion radial, con el antebrazo en semipronación." },
+  { id: "stylionDactylion", g: "longitudes", n: "Stylion medio–dactylion (mano)", u: "cm", t: "otra", min: 13, max: 25, c: true,
+    info: "Distancia entre el punto stylion medio (cara anterior de la muñeca) y el dactylion (punta del dedo medio), con la mano extendida." },
+  { id: "alturaIlioespinal", g: "longitudes", n: "Altura ilioespinal", u: "cm", t: "otra", min: 60, max: 130, c: true,
+    info: "Altura desde el suelo hasta el ilioespinale, de pie con los pies juntos. Si mides desde un cajón, suma su altura." },
+  { id: "alturaTrocanterea", g: "longitudes", n: "Altura trocantérea", u: "cm", t: "otra", min: 60, max: 120, c: true,
+    info: "Altura desde el suelo hasta el trochanterion (punto más superior del trocánter mayor), de pie." },
+  { id: "trocanterTibial", g: "longitudes", n: "Trochanterion–tibiale laterale (muslo)", u: "cm", t: "otra", min: 30, max: 60, c: true,
+    info: "Distancia entre el trochanterion y el tibiale laterale, de pie." },
+  { id: "alturaTibial", g: "longitudes", n: "Altura tibial lateral", u: "cm", t: "otra", min: 30, max: 65, c: true,
+    info: "Altura desde el suelo (o desde el cajón, sumando su altura) hasta el tibiale laterale." },
+  { id: "tibialSphyrion", g: "longitudes", n: "Tibiale mediale–sphyrion tibiale (pierna)", u: "cm", t: "otra", min: 25, max: 50, c: true,
+    info: "Distancia entre el tibiale mediale y el sphyrion tibiale, sentado con el tobillo apoyado sobre la rodilla contraria." },
+  { id: "pie", g: "longitudes", n: "Longitud del pie", u: "cm", t: "otra", min: 18, max: 35, c: true,
+    info: "Distancia entre el akropodion (punta del dedo más largo) y el pternion (punto más posterior del talón), de pie con el peso distribuido." },
   // Diámetros
+  { id: "biacromial", g: "diametros", n: "Biacromial", u: "cm", t: "otra", min: 25, max: 50, c: true,
+    info: "Distancia entre los puntos más laterales de los acromiones, de pie con los brazos colgando. Antropómetro desde atrás, ramas inclinadas ≈30° hacia arriba." },
+  { id: "biiliocrestal", g: "diametros", n: "Biiliocrestal", u: "cm", t: "otra", min: 20, max: 45, c: true,
+    info: "Distancia entre los puntos más laterales de las crestas ilíacas, de frente al evaluado, ramas inclinadas ≈45° hacia arriba y presión firme." },
+  { id: "transversoTorax", g: "diametros", n: "Transverso del tórax", u: "cm", t: "otra", min: 20, max: 45, c: true,
+    info: "Distancia entre los puntos más laterales del tórax al nivel del mesoesternale, al final de una espiración normal, ramas inclinadas ≈30° hacia abajo." },
+  { id: "apTorax", g: "diametros", n: "Anteroposterior del tórax", u: "cm", t: "otra", min: 12, max: 35, c: true,
+    info: "Profundidad sagital del tórax entre el mesoesternale y la apófisis espinosa al mismo nivel, al final de una espiración normal, con calibre de ramas curvas." },
+  { id: "apAbdomen", g: "diametros", n: "Anteroposterior del abdomen", u: "cm", t: "otra", min: 12, max: 45, c: true,
+    info: "Profundidad sagital del abdomen, al final de una espiración normal, con calibre de ramas curvas, en el nivel que indique tu protocolo. No tiene valor de referencia en el Phantom." },
   { id: "humero", g: "diametros", n: "Biepicondilar del húmero", u: "cm", t: "otra", min: 4, max: 10,
     info: "Distancia entre los epicóndilos lateral y medial del húmero, con el hombro flexionado a 90° y el codo a 90°. Las ramas apuntan hacia arriba, en la bisectriz del ángulo del codo." },
   { id: "biestiloideo", g: "diametros", n: "Biestiloideo (muñeca)", u: "cm", t: "otra", min: 3.5, max: 8,
     info: "Distancia entre las apófisis estiloides del radio y del cúbito, con el antebrazo en pronación y la muñeca flexionada a ≈90°. No interviene en el somatotipo." },
   { id: "femur", g: "diametros", n: "Bicondilar del fémur", u: "cm", t: "otra", min: 6, max: 14,
     info: "Distancia entre los cóndilos medial y lateral del fémur, sentado con la rodilla a 90°. Las ramas apuntan hacia abajo, en la bisectriz del ángulo de la rodilla." },
+  { id: "bimaleolar", g: "diametros", n: "Bimaleolar", u: "cm", t: "otra", min: 5, max: 10, c: true,
+    info: "Distancia entre los maléolos medial y lateral, con las ramas apuntando hacia abajo en la bisectriz del tobillo y presión firme." },
 ];
 const MED = Object.fromEntries(MEDIDAS.map((m) => [m.id, m]));
-const GRUPOS = ["basicas", "pliegues", "perimetros", "diametros"];
+const GRUPOS = ["basicas", "pliegues", "perimetros", "longitudes", "diametros"];
 
 // =====================================================================
 //  ALMACENAMIENTO LOCAL
@@ -630,6 +718,9 @@ function calcular(ev, pac) {
   R.brazoCorr = todos("brazoRelajado", "triceps") ? V.brazoRelajado - Math.PI * V.triceps / 10 : null;
   R.pantCorr = todos("pantorrilla", "pantorrillaMedial") ? V.pantorrilla - Math.PI * V.pantorrillaMedial / 10 : null;
   R.ipr = todos("masa", "talla") ? talla / Math.cbrt(masa) : null;
+  R.mesoCorr = todos("mesoesternal", "subescapular") ? V.mesoesternal - Math.PI * V.subescapular / 10 : null;
+  R.musloCorr = todos("musloMedio", "musloFrontal") ? V.musloMedio - Math.PI * V.musloFrontal / 10 : null;
+  R.perfil = perfilDe(ev);
 
   // ---- Somatotipo de Heath-Carter ----
   R.endo = null; R.meso = null; R.ecto = null;
@@ -658,15 +749,126 @@ function calcular(ev, pac) {
     ? 3.02 * Math.pow(Math.pow(talla / 100, 2) * (V.biestiloideo / 100) * (V.femur / 100) * 400, 0.712) : null;
 
   // ---- Puntuaciones Z de proporcionalidad (Phantom de Ross y Wilson) ----
-  R.phantom = PHANTOM.map(([id, nombre, P, s, d, u]) => {
-    const v = id === "brazoCorr" ? R.brazoCorr : id === "pantCorr" ? R.pantCorr : V[id];
+  R.phantom = PHANTOM.map(([id, nombre, P, s, d, u, c]) => {
+    const v = { brazoCorr: R.brazoCorr, pantCorr: R.pantCorr, mesoCorr: R.mesoCorr, musloCorr: R.musloCorr }[id] ?? V[id];
     const z = v !== null && v !== undefined && talla ? (v * Math.pow(170.18 / talla, d) - P) / s : null;
-    return { id, nombre, z, u };
+    return { id, nombre, z, u, c: !!c };
   });
 
   // ---- % de grasa ----
   R.grasa = calcularGrasa(V, sexo, edad, pac);
+  R.kerr = R.perfil === "completo" ? calcularKerr(V, R, sexo, edad) : null;
   return R;
+}
+
+// =====================================================================
+//  FRACCIONAMIENTO EN 5 COMPONENTES (Kerr, 1988)
+//  Cada masa se predice con la estrategia Phantom: Z = (Σ · 170,18/talla − P) / s y
+//  masa = (Z · s_masa + P_masa) / (170,18/talla)³. Mismas constantes que la hoja de referencia ISAK.
+// =====================================================================
+const KERR_COMP = [
+  { id: "piel", n: "Piel", color: "#c9a27e" },
+  { id: "adiposa", n: "Adiposa", color: "#e0b341" },
+  { id: "muscular", n: "Muscular", color: "#b5483b" },
+  { id: "osea", n: "Ósea", color: "#8a9aa5" },
+  { id: "residual", n: "Residual", color: "#0e6e76" },
+];
+function calcularKerr(V, R, sexo, edad) {
+  const need = {
+    piel: ["masa", "talla"],
+    adiposa: ["talla", "triceps", "subescapular", "supraespinal", "abdominal", "musloFrontal", "pantorrillaMedial"],
+    muscular: ["talla", "brazoRelajado", "triceps", "antebrazo", "mesoesternal", "subescapular", "musloMedio", "musloFrontal", "pantorrilla", "pantorrillaMedial"],
+    osea: ["talla", "biacromial", "biiliocrestal", "humero", "femur", "cabeza"],
+    residual: ["tallaSentado", "cintura", "abdominal", "transversoTorax", "apTorax"],
+  };
+  const faltan = {};
+  Object.entries(need).forEach(([k, ids]) => { const f = ids.filter((i) => V[i] === null).map((i) => MED[i].n); if (f.length) faltan[k] = f; });
+  if (!sexo) faltan.piel = (faltan.piel || []).concat("sexo");
+  const out = { faltan, masas: {}, completo: !Object.keys(faltan).length };
+  const k = V.talla ? 170.18 / V.talla : null;
+  const masaPhantom = (z, sm, pm, kk) => (z * sm + pm) / Math.pow(kk, 3);
+  if (!faltan.piel) {
+    // Superficie corporal (DuBois con constantes de Kerr) × grosor de piel × densidad 1,05
+    const cte = edad !== null && edad <= 12 ? 70.691 : (sexo === "M" ? 68.308 : 73.704);
+    const sc = cte * Math.pow(V.masa, 0.425) * Math.pow(V.talla, 0.725) / 10000;
+    out.sc = sc;
+    out.masas.piel = sc * (sexo === "M" ? 2.07 : 1.96) * 1.05;
+  }
+  if (!faltan.adiposa) {
+    const s6 = V.triceps + V.subescapular + V.supraespinal + V.abdominal + V.musloFrontal + V.pantorrillaMedial;
+    out.masas.adiposa = masaPhantom((s6 * k - 116.41) / 34.79, 5.85, 25.6, k);
+  }
+  if (!faltan.muscular) {
+    const sc = R.brazoCorr + V.antebrazo + R.mesoCorr + R.musloCorr + R.pantCorr;
+    out.masas.muscular = masaPhantom((sc * k - 207.21) / 13.74, 5.4, 24.5, k);
+  }
+  if (!faltan.osea) {
+    const cuerpo = masaPhantom(((V.biacromial + V.biiliocrestal + 2 * V.humero + 2 * V.femur) * k - 98.88) / 5.33, 1.34, 6.7, k);
+    const cabeza = ((V.cabeza - 56) / 1.44) * 0.18 + 1.2;
+    out.masas.osea = cuerpo + cabeza; out.oseaCabeza = cabeza;
+  }
+  if (!faltan.residual) {
+    const kr = 89.92 / V.tallaSentado;
+    const sr = (V.cintura - Math.PI * V.abdominal / 10) + V.transversoTorax + V.apTorax;
+    out.masas.residual = masaPhantom((sr * kr - 109.35) / 7.08, 1.24, 6.1, kr);
+  }
+  if (out.completo) {
+    out.total = KERR_COMP.reduce((s, c) => s + out.masas[c.id], 0);
+    out.pct = Object.fromEntries(KERR_COMP.map((c) => [c.id, out.masas[c.id] / out.total * 100]));
+    out.dif = V.masa ? out.total - V.masa : null;
+    out.difPct = V.masa ? (out.total - V.masa) / V.masa * 100 : null;
+  }
+  return out;
+}
+
+// =====================================================================
+//  PERFIL: restringido (ISAK 1) o completo (ISAK 2)
+// =====================================================================
+function perfilDe(ev) {
+  if (ev && ev.perfil) return ev.perfil;
+  if (ev && ev.m && MEDIDAS.some((m) => m.c && (ev.m[m.id] || []).some((x) => String(x || "").trim() !== ""))) return "completo";
+  return ev ? "restringido" : (cfg.perfil || "restringido");
+}
+function perfilActual() { return perfilDe(db.evaluaciones[evalActual]); }
+function perfilCompleto() { return perfilActual() === "completo"; }
+function medidasPerfil(ev) {
+  const comp = (ev === undefined ? perfilActual() : perfilDe(ev)) === "completo";
+  return MEDIDAS.filter((m) => !m.c || comp);
+}
+function cambiarPerfil(p) {
+  const ev = db.evaluaciones[evalActual];
+  if (ev && perfilDe(ev) !== p) {
+    if (p === "restringido" && MEDIDAS.some((m) => m.c && valorMedida(ev, m.id).v !== null))
+      toast("Las medidas del perfil completo quedan guardadas, solo se ocultan");
+    ev.perfil = p; marcarCambio(ev); guardarDiferido();
+  }
+  cfg.perfil = p; localStorage.setItem(CLAVE_CFG, JSON.stringify(cfg));
+  aplicarPerfil();
+  const activa = document.querySelector(".tab.activa");
+  if (activa && activa.dataset.tab === "longitudes" && p !== "completo") irA("diametros");
+  else if (activa && activa.dataset.tab === "resultados") renderResultados();
+  else if (activa && activa.dataset.tab === "informe") renderInforme();
+  if (ev) renderEvaluaciones();
+}
+function aplicarPerfil() {
+  const p = perfilActual(), comp = p === "completo";
+  document.body.classList.toggle("perfil-restringido", !comp);
+  document.body.classList.toggle("perfil-completo", comp);
+  document.querySelectorAll(".selector-perfil button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.perfil === p)));
+  const nR = MEDIDAS.filter((m) => !m.c).length, nC = MEDIDAS.length;
+  document.getElementById("spRestringido").textContent = `ISAK nivel 1 · ${nR} medidas`;
+  document.getElementById("spCompleto").textContent = `ISAK nivel 2 · ${nC} medidas · incluye Kerr`;
+  document.getElementById("subtituloPerfil").textContent = (comp ? "Perfil completo" : "Perfil restringido") + " — Normas Internacionales para la Valoración Antropométrica (ISAK)";
+  let n = 4;
+  document.querySelectorAll(".tab").forEach((t) => {
+    const tn = t.querySelector(".tn");
+    if (!tn) return;
+    if (t.classList.contains("solo-completo") && !comp) return;
+    tn.textContent = n++ + ".";
+  });
+  document.getElementById("navPerSig").textContent = comp ? "Longitudes →" : "Diámetros →";
+  document.getElementById("navDiaAnt").textContent = comp ? "← Longitudes" : "← Perímetros";
+  actualizarPills();
 }
 
 function siri(D) { return 495 / D - 450; }
@@ -684,16 +886,40 @@ const PHANTOM = [
   ["abdominal", "Pl. abdominal", 25.4, 7.78, 1, "mm"],
   ["musloFrontal", "Pl. muslo frontal", 27.0, 8.33, 1, "mm"],
   ["pantorrillaMedial", "Pl. pantorrilla", 16.0, 4.67, 1, "mm"],
+  ["cabeza", "Per. cabeza", 56.0, 1.44, 1, "cm", true],
+  ["cuello", "Per. cuello", 34.91, 1.73, 1, "cm", true],
   ["brazoRelajado", "Per. brazo relajado", 26.89, 2.33, 1, "cm"],
   ["brazoCorr", "Per. brazo corregido", 22.05, 1.91, 1, "cm"],
   ["brazoContraido", "Per. brazo contraído", 29.41, 2.37, 1, "cm"],
+  ["antebrazo", "Per. antebrazo", 25.13, 1.41, 1, "cm", true],
+  ["muneca", "Per. muñeca", 16.35, 0.72, 1, "cm", true],
+  ["mesoesternal", "Per. tórax mesoesternal", 87.86, 5.18, 1, "cm", true],
+  ["mesoCorr", "Per. tórax corregido", 82.36, 4.68, 1, "cm", true],
   ["cintura", "Per. cintura", 71.91, 4.45, 1, "cm"],
   ["cadera", "Per. cadera", 94.67, 5.58, 1, "cm"],
+  ["musloGluteo", "Per. muslo 1 cm glúteo", 55.82, 4.23, 1, "cm", true],
+  ["musloMedio", "Per. muslo medio", 53.2, 4.56, 1, "cm", true],
+  ["musloCorr", "Per. muslo corregido", 47.34, 3.59, 1, "cm", true],
   ["pantorrilla", "Per. pantorrilla", 35.25, 2.3, 1, "cm"],
   ["pantCorr", "Per. pantorrilla corregido", 30.22, 1.97, 1, "cm"],
+  ["tobillo", "Per. tobillo", 21.71, 1.33, 1, "cm", true],
+  ["acromialeRadiale", "L. acromiale-radiale", 32.53, 1.77, 1, "cm", true],
+  ["radialeStylion", "L. radiale-stylion", 24.57, 1.37, 1, "cm", true],
+  ["stylionDactylion", "L. stylion medio-dactylion", 18.85, 0.85, 1, "cm", true],
+  ["alturaIlioespinal", "Altura ilioespinal", 94.11, 4.71, 1, "cm", true],
+  ["alturaTrocanterea", "Altura trocantérea", 86.4, 4.32, 1, "cm", true],
+  ["trocanterTibial", "L. trochanterion-tibiale lat.", 41.37, 2.48, 1, "cm", true],
+  ["alturaTibial", "Altura tibial lateral", 45.2, 2.67, 1, "cm", true],
+  ["tibialSphyrion", "L. tibiale med.-sphyrion", 36.81, 2.1, 1, "cm", true],
+  ["pie", "Longitud del pie", 25.5, 1.16, 1, "cm", true],
+  ["biacromial", "D. biacromial", 38.04, 1.92, 1, "cm", true],
+  ["biiliocrestal", "D. biiliocrestal", 28.84, 1.75, 1, "cm", true],
+  ["transversoTorax", "D. transverso del tórax", 27.92, 1.74, 1, "cm", true],
+  ["apTorax", "D. anteroposterior del tórax", 17.5, 1.38, 1, "cm", true],
   ["humero", "D. húmero", 6.48, 0.35, 1, "cm"],
   ["biestiloideo", "D. biestiloideo", 5.21, 0.28, 1, "cm"],
   ["femur", "D. fémur", 9.52, 0.48, 1, "cm"],
+  ["bimaleolar", "D. bimaleolar", 6.68, 0.36, 1, "cm", true],
 ];
 
 const ECUACIONES = [
@@ -794,6 +1020,7 @@ function irA(tab) {
     toast("Primero crea o abre una evaluación de este paciente", true);
     tab = "paciente";
   }
+  if (tab === "longitudes" && !perfilCompleto()) tab = "diametros";
   const anterior = document.querySelector(".tab.activa");
   if (anterior && anterior.dataset.tab !== tab) sincronizarAuto();
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("activa", b.dataset.tab === tab));
@@ -817,7 +1044,7 @@ function construirTablas() {
     const t = document.getElementById("tabla-" + g);
     let h = `<thead><tr><th>Medida</th><th>1.ª toma</th><th>2.ª toma</th><th>3.ª toma</th><th>Valor final</th><th>Dif.</th></tr></thead><tbody>`;
     MEDIDAS.filter((m) => m.g === g).forEach((m) => {
-      h += `<tr data-fila="${m.id}">
+      h += `<tr data-fila="${m.id}" class="${m.c ? "solo-completo" : ""}">
         <td class="nom">${m.n}<button class="info" type="button" onclick="toggleInfo('${m.id}')" title="Técnica">?</button><small>${m.u}</small></td>
         <td><input type="text" inputmode="decimal" data-m="${m.id}" data-t="0" autocomplete="off"></td>
         <td><input type="text" inputmode="decimal" data-m="${m.id}" data-t="1" autocomplete="off"></td>
@@ -825,7 +1052,7 @@ function construirTablas() {
         <td class="final" id="final-${m.id}">—</td>
         <td id="dif-${m.id}"></td>
       </tr>
-      <tr class="fila-info" id="info-${m.id}"><td colspan="6">${m.info}</td></tr>`;
+      <tr class="fila-info${m.c ? " solo-completo" : ""}" id="info-${m.id}"><td colspan="6">${m.info}</td></tr>`;
     });
     t.innerHTML = h + "</tbody>";
   });
@@ -841,7 +1068,7 @@ function toggleInfo(id) { document.getElementById("info-" + id).classList.toggle
 // Enter avanza por columnas: toda la serie de 1.ª toma, luego la de 2.ª (como recomienda ISAK)
 function siguienteCampo(inp) {
   const grupo = MED[inp.dataset.m].g;
-  const ids = MEDIDAS.filter((m) => m.g === grupo).map((m) => m.id);
+  const ids = medidasPerfil().filter((m) => m.g === grupo).map((m) => m.id);
   const t = Number(inp.dataset.t);
   const i = ids.indexOf(inp.dataset.m);
   let destino = null;
@@ -892,8 +1119,10 @@ function actualizarFila(id) {
 
 function actualizarPills() {
   const ev = db.evaluaciones[evalActual];
+  const lista = medidasPerfil();
   GRUPOS.forEach((g) => {
-    const ids = MEDIDAS.filter((m) => m.g === g).map((m) => m.id);
+    const ids = lista.filter((m) => m.g === g).map((m) => m.id);
+    if (!ids.length) return;
     let completas = 0, alerta = false;
     ids.forEach((id) => {
       const r = valorMedida(ev, id);
@@ -999,6 +1228,7 @@ function nuevaEvaluacion(silencioso) {
     id, pacienteId: pacActual, fecha: iso, hora: `${h}:${String(hoy.getMinutes()).padStart(2, "0")} ${ampm}`,
     evaluador: anterior ? anterior.evaluador : (cfg.evaluador || ""), rm: anterior ? anterior.rm : (cfg.rm || ""),
     lugar: anterior ? anterior.lugar : "", m: {}, creado: new Date().toISOString(),
+    perfil: anterior ? perfilDe(anterior) : (cfg.perfil || "restringido"),
   };
   marcarCambio(db.evaluaciones[id]);
   evalActual = id;
@@ -1029,13 +1259,14 @@ function renderEvaluaciones() {
   if (!evs.length) { cont.innerHTML = '<p class="nota-metodo">Este paciente aún no tiene evaluaciones.</p>'; return; }
   const pac = db.pacientes[pacActual];
   cont.innerHTML = evs.slice().reverse().map((e) => {
-    const n = MEDIDAS.filter((m) => { const r = valorMedida(e, m.id); return r.estado === "ok" || r.estado === "ok3"; }).length;
+    const lista = medidasPerfil(e);
+    const n = lista.filter((m) => { const r = valorMedida(e, m.id); return r.estado === "ok" || r.estado === "ok3"; }).length;
     const R = calcular(e, pac);
     return `<div class="ev ${e.id === evalActual ? "actual" : ""}">
       <div class="info-ev"><b>${fechaLarga(e.fecha)}</b> ${e.evaluador ? "· " + esc(e.evaluador) : ""}<br>
-      <small>${n}/${MEDIDAS.length} medidas completas${R.sum6 !== null ? " · Σ6 " + fmt(R.sum6, 1) + " mm" : ""}${e.sinc ? " · ☁ sincronizada" : " · pendiente de sincronizar"}</small></div>
+      <small>${perfilDe(e) === "completo" ? "Perfil completo" : "Perfil restringido"} · ${n}/${lista.length} medidas completas${R.sum6 !== null ? " · Σ6 " + fmt(R.sum6, 1) + " mm" : ""}${e.sinc ? " · ☁ sincronizada" : " · pendiente de sincronizar"}</small></div>
       ${e.id === evalActual ? '<span class="badge ok">Abierta</span>' : ""}
-      <button class="mini" onclick="continuarEvaluacion('${e.id}')">${n < MEDIDAS.length ? "Continuar" : "Abrir"}</button>
+      <button class="mini" onclick="continuarEvaluacion('${e.id}')">${n < lista.length ? "Continuar" : "Abrir"}</button>
       <button class="mini peligro" onclick="eliminarEvaluacion('${e.id}')" title="Eliminar">🗑</button></div>`;
   }).join("");
 }
@@ -1079,6 +1310,7 @@ function refrescarTodo() {
   renderListaPacientes();
   if (p) renderEvaluaciones();
   cargarMedidasEnTablas();
+  aplicarPerfil();
   actualizarBarra();
   actualizarContadorPendientes();
   const activa = document.querySelector(".tab.activa");
@@ -1109,7 +1341,7 @@ function renderResultados() {
   const faltan = [];
   if (!pac.sexo) faltan.push("sexo");
   if (!pac.fechaNac) faltan.push("fecha de nacimiento");
-  const pend = MEDIDAS.filter((m) => valorMedida(ev, m.id).estado !== "ok" && valorMedida(ev, m.id).estado !== "ok3").map((m) => m.n);
+  const pend = medidasPerfil(ev).filter((m) => valorMedida(ev, m.id).estado !== "ok" && valorMedida(ev, m.id).estado !== "ok3").map((m) => m.n);
   const aviso = document.getElementById("resultadosVacio");
   const partes = [];
   if (faltan.length) partes.push(`Faltan datos del paciente: <b>${faltan.join(", ")}</b> (necesarios para algunas ecuaciones).`);
@@ -1137,6 +1369,8 @@ function renderResultados() {
   document.getElementById("tablaProporciones").innerHTML = `<thead><tr><th>Variable</th><th class="num">Valor</th><th>Cálculo / nota</th></tr></thead><tbody>
     <tr><td>Perímetro de brazo relajado corregido</td><td class="num">${fmt(R.brazoCorr, 1)} cm</td><td>Brazo relajado − π × tríceps/10 (estimación del área muscular)</td></tr>
     <tr><td>Perímetro de pantorrilla corregido</td><td class="num">${fmt(R.pantCorr, 1)} cm</td><td>Pantorrilla − π × pliegue de pantorrilla/10</td></tr>
+    ${R.perfil === "completo" ? `<tr><td>Perímetro de tórax mesoesternal corregido</td><td class="num">${fmt(R.mesoCorr, 1)} cm</td><td>Tórax − π × subescapular/10</td></tr>
+    <tr><td>Perímetro de muslo medio corregido</td><td class="num">${fmt(R.musloCorr, 1)} cm</td><td>Muslo medio − π × muslo frontal/10</td></tr>` : ""}
     <tr><td>Índice cintura/cadera</td><td class="num">${fmt(R.icc, 2)}</td><td>Cintura mínima / glúteo</td></tr>
     <tr><td>Índice cintura/talla</td><td class="num">${fmt(R.ict, 2)}</td><td>Riesgo cardiometabólico aumentado ≥ 0,50</td></tr>
     <tr><td>Índice córmico</td><td class="num">${fmt(R.cormico, 1)} %</td><td>Talla sentado / talla × 100 ${R.cormico !== null ? "(" + clasificarCormico(R.cormico, pac.sexo) + ")" : ""}</td></tr>
@@ -1144,7 +1378,7 @@ function renderResultados() {
     <tr><td>Índice ponderal recíproco</td><td class="num">${fmt(R.ipr, 2)}</td><td>Talla / ∛masa</td></tr></tbody>`;
 
   document.getElementById("tablaPhantom").innerHTML = `<thead><tr><th>Variable</th><th class="num">Z</th><th>−4 · 0 · +4</th></tr></thead><tbody>` +
-    R.phantom.map((p) => {
+    R.phantom.filter((p) => !p.c || R.perfil === "completo").map((p) => {
       if (p.z === null) return `<tr><td>${p.nombre}</td><td class="num">—</td><td></td></tr>`;
       const z = Math.max(-4, Math.min(4, p.z));
       const izq = z < 0 ? 50 + z * 12.5 : 50, ancho = Math.abs(z) * 12.5;
@@ -1166,7 +1400,7 @@ function renderResultados() {
     }).join("") + "</tbody>";
 
   // Calidad
-  const filas = MEDIDAS.map((m) => ({ m, r: valorMedida(ev, m.id) })).filter((x) => x.r.temRel !== null);
+  const filas = medidasPerfil(ev).map((m) => ({ m, r: valorMedida(ev, m.id) })).filter((x) => x.r.temRel !== null);
   const media = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null);
   const temP = media(filas.filter((x) => x.m.t === "pliegue").map((x) => x.r.temRel));
   const temO = media(filas.filter((x) => x.m.t === "otra").map((x) => x.r.temRel));
@@ -1183,7 +1417,27 @@ function renderResultados() {
     `ETM = √(Σd²/2n) con las dos primeras tomas (aquí n = 1 por medida); ETM % = ETM / media × 100. En general se acepta un ETM ≤ 5 % en pliegues y < 2 % en el resto de las medidas (Esparza, 1993). ` +
     `Ojo: el ETM de un solo evaluado es orientativo; el ETM del evaluador se calcula con mediciones repetidas en al menos 20 sujetos.`;
 
+  renderKerr(R);
   renderHistorial(R);
+}
+
+function renderKerr(R) {
+  const caja = document.getElementById("bloqueKerr");
+  if (R.perfil !== "completo") { caja.style.display = "none"; return; }
+  caja.style.display = "";
+  const K = R.kerr, V = R.V;
+  const cont = document.getElementById("kerrContenido");
+  if (!K.completo) {
+    cont.innerHTML = `<div class="aviso">Para el fraccionamiento faltan: ` +
+      Object.entries(K.faltan).map(([c, l]) => `<b>${KERR_COMP.find((x) => x.id === c).n}</b> (${l.join(", ")})`).join("; ") + `.</div>`;
+    return;
+  }
+  cont.innerHTML = `<div class="kerr-barra">${KERR_COMP.map((c) => `<div style="width:${K.pct[c.id]}%;background:${c.color}" title="${c.n} ${fmt(K.pct[c.id], 1)} %">${K.pct[c.id] >= 7 ? c.n + " " + fmt(K.pct[c.id], 0) + " %" : ""}</div>`).join("")}</div>
+    <div class="scroll-x"><table class="res"><thead><tr><th>Componente</th><th class="num">Masa</th><th class="num">% de la masa estimada</th></tr></thead><tbody>
+    ${KERR_COMP.map((c) => `<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c.color};margin-right:6px"></span>${c.n}</td><td class="num">${fmt(K.masas[c.id], 2)} kg</td><td class="num">${fmt(K.pct[c.id], 1)} %</td></tr>`).join("")}
+    <tr style="font-weight:700"><td>Masa estimada (suma)</td><td class="num">${fmt(K.total, 2)} kg</td><td class="num">100 %</td></tr>
+    <tr><td>Masa medida</td><td class="num">${fmt(V.masa, 2)} kg</td><td class="num">Diferencia ${K.dif >= 0 ? "+" : ""}${fmt(K.dif, 2)} kg (${K.difPct >= 0 ? "+" : ""}${fmt(K.difPct, 1)} %)</td></tr>
+    </tbody></table></div>`;
 }
 
 function clasificarIMC(imc) {
@@ -1310,10 +1564,12 @@ function renderInforme() {
   const g = R.grasa[ref];
   const kv = (pares) => `<div class="kv">${pares.map(([k, v]) => `<div><b>${k}:</b> ${v}</div>`).join("")}</div>`;
   const val = (id) => (V[id] !== null ? `${fmt(V[id], MED[id].u === "mm" ? 1 : 1)} ${MED[id].u}` : "—");
-  const grupo = (g) => kv(MEDIDAS.filter((m) => m.g === g).map((m) => [m.n, val(m.id)]));
+  const lista = medidasPerfil(ev);
+  const grupo = (g) => kv(lista.filter((m) => m.g === g).map((m) => [m.n, val(m.id)]));
+  const K = R.kerr;
   const mg = g.pct !== null && V.masa !== null ? V.masa * g.pct / 100 : null;
   document.getElementById("informeVista").innerHTML = `
-    <h4>Datos del evaluado</h4>
+    <h4>Datos del evaluado <span class="badge-perfil">${R.perfil === "completo" ? "Perfil completo" : "Perfil restringido"}</span></h4>
     ${kv([["Nombre", esc(pac.nombre) || "—"], ["Documento", esc(pac.documento) || "—"], ["Edad", R.edad !== null ? fmt(R.edad, 1) + " años" : "—"],
       ["Sexo", pac.sexo === "M" ? "Hombre" : pac.sexo === "F" ? "Mujer" : "—"], ["Deporte", esc([pac.deporte, pac.modalidad].filter(Boolean).join(" · ")) || "—"],
       ["Fecha de evaluación", fechaLarga(ev.fecha) + (ev.hora ? " · " + esc(ev.hora) : "")], ["Evaluador(a)", esc(ev.evaluador) || "—"]])}
@@ -1321,6 +1577,7 @@ function renderInforme() {
     <h4>Pliegues cutáneos</h4>${grupo("pliegues")}
     ${kv([["Σ6 pliegues", R.sum6 !== null ? fmt(R.sum6, 1) + " mm" : "—"], ["Σ8 pliegues", R.sum8 !== null ? fmt(R.sum8, 1) + " mm" : "—"]])}
     <h4>Perímetros</h4>${grupo("perimetros")}
+    ${R.perfil === "completo" ? `<h4>Longitudes y alturas</h4>${grupo("longitudes")}` : ""}
     <h4>Diámetros</h4>${grupo("diametros")}
     <h4>Índices</h4>
     ${kv([["IMC", R.imc !== null ? fmt(R.imc, 1) + " kg/m² (" + clasificarIMC(R.imc) + ")" : "—"], ["Cintura/talla", fmt(R.ict, 2)], ["Cintura/cadera", fmt(R.icc, 2)],
@@ -1333,6 +1590,9 @@ function renderInforme() {
     <h4>Composición corporal estimada</h4>
     ${kv([["Ecuación", eq.nombre], ["% grasa", g.pct !== null ? fmt(g.pct, 1) + " %" : "— (" + g.falta + ")"],
       ["Masa grasa", mg !== null ? fmt(mg, 1) + " kg" : "—"], ["Masa libre de grasa", mg !== null ? fmt(V.masa - mg, 1) + " kg" : "—"]])}
+    ${K ? `<h4>Fraccionamiento en 5 componentes (Kerr, 1988)</h4>${K.completo
+      ? kv(KERR_COMP.map((c) => [c.n, `${fmt(K.masas[c.id], 1)} kg (${fmt(K.pct[c.id], 1)} %)`]).concat([["Masa estimada / medida", `${fmt(K.total, 1)} / ${fmt(V.masa, 1)} kg (${K.difPct >= 0 ? "+" : ""}${fmt(K.difPct, 1)} %)`]]))
+      : `<p class="nota-metodo">Incompleto: faltan medidas del perfil completo.</p>`}` : ""}
     ${ev.notas ? `<h4>Observaciones</h4><p style="margin:4px 0;white-space:pre-wrap;">${esc(ev.notas)}</p>` : ""}`;
 }
 
@@ -1442,7 +1702,7 @@ async function descargarPDF() {
     doc.setFontSize(7.2); doc.setTextColor(...PDF_GRIS); doc.setFont(undefined, "bold");
     ["Medida", "1.ª", "2.ª", "3.ª", "Valor final"].forEach((h, i) => doc.text(h, cols[i], y));
     doc.setFont(undefined, "normal"); doc.setTextColor(0, 0, 0); y += 4.6;
-    MEDIDAS.filter((m) => m.g === g).forEach((m) => {
+    medidasPerfil(ev).filter((m) => m.g === g).forEach((m) => {
       asegurar(5);
       const tm = (ev.m && ev.m[m.id]) || [];
       const r = valorMedida(ev, m.id);
@@ -1472,13 +1732,14 @@ async function descargarPDF() {
   doc.setFont(undefined, "bold"); doc.setFontSize(16.5); doc.setTextColor(30, 34, 32);
   doc.text("Informe antropométrico", MX2, 24);
   doc.setFont(undefined, "normal"); doc.setFontSize(9.3); doc.setTextColor(...PDF_GRIS);
-  doc.text("Perfil restringido ISAK — nivel 1", MX2, 30.5);
+  doc.text(R.perfil === "completo" ? "Perfil completo ISAK — nivel 2" : "Perfil restringido ISAK — nivel 1", MX2, 30.5);
   y = 40;
 
   y = titulo("Medidas básicas", y); tablaMedidas("basicas");
   asegurar(20); y = titulo("Pliegues cutáneos", y); tablaMedidas("pliegues");
   pares([["Σ6 pliegues", R.sum6 !== null ? fmt(R.sum6, 1) + " mm" : "-"], ["Σ8 pliegues", R.sum8 !== null ? fmt(R.sum8, 1) + " mm" : "-"]]);
   asegurar(20); y = titulo("Perímetros", y); tablaMedidas("perimetros");
+  if (R.perfil === "completo") { asegurar(20); y = titulo("Longitudes y alturas", y); tablaMedidas("longitudes"); }
   asegurar(20); y = titulo("Diámetros óseos", y); tablaMedidas("diametros");
 
   asegurar(40); y = titulo("Índices y proporcionalidad", y);
@@ -1487,17 +1748,21 @@ async function descargarPDF() {
     ["Índice cintura/talla", fmt(R.ict, 2)], ["Índice cintura/cadera", fmt(R.icc, 2)],
     ["Perímetro de brazo relajado corregido", R.brazoCorr !== null ? fmt(R.brazoCorr, 1) + " cm" : "-"],
     ["Perímetro de pantorrilla corregido", R.pantCorr !== null ? fmt(R.pantCorr, 1) + " cm" : "-"],
+  ].concat(R.perfil === "completo" ? [
+    ["Perímetro de tórax corregido", R.mesoCorr !== null ? fmt(R.mesoCorr, 1) + " cm" : "-"],
+    ["Perímetro de muslo medio corregido", R.musloCorr !== null ? fmt(R.musloCorr, 1) + " cm" : "-"],
+  ] : [], [
     ["Índice córmico", R.cormico !== null ? `${fmt(R.cormico, 1)} % (${clasificarCormico(R.cormico, pac.sexo)})` : "-"],
     ["Envergadura relativa", R.envRel !== null ? `${fmt(R.envRel, 1)} %` : "-"],
     ["Masa ósea (Rocha, 1975)", R.masaOsea !== null ? `${fmt(R.masaOsea, 1)} kg` : "-"],
-  ]);
+  ]));
 
   // Phantom
   if (R.phantom.some((p) => p.z !== null)) {
     asegurar(30); y = titulo("Proporcionalidad — puntuaciones Z del Phantom", y);
     const x0 = MX2 + 52, mitad = x0 + 30;
     R.phantom.forEach((p) => {
-      if (p.z === null) return;
+      if (p.z === null || (p.c && R.perfil !== "completo")) return;
       asegurar(4.6);
       doc.setFontSize(7.8); doc.setTextColor(0, 0, 0); doc.text(p.nombre, MX2, y);
       doc.text((p.z >= 0 ? "+" : "") + fmt(p.z, 2), MX2 + 40, y);
@@ -1549,6 +1814,35 @@ async function descargarPDF() {
   const notaG = doc.splitTextToSize("* Ecuación de referencia. Las ecuaciones de densidad se convierten con Siri. El % de grasa es una estimación dependiente de la ecuación; para el seguimiento se recomienda usar la sumatoria de pliegues.", AU2);
   doc.text(notaG, MX2, y + 1); y += notaG.length * 3.4 + 4; doc.setTextColor(0, 0, 0);
 
+  // Kerr
+  if (R.kerr) {
+    const K = R.kerr;
+    asegurar(52); y = titulo("Fraccionamiento en 5 componentes (Kerr, 1988)", y);
+    if (!K.completo) { pares([["Estado", "Incompleto: faltan medidas del perfil completo"]]); }
+    else {
+      let bx = MX2;
+      const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      KERR_COMP.forEach((c) => { const w = AU2 * K.pct[c.id] / 100; doc.setFillColor(...hexRgb(c.color)); doc.rect(bx, y - 3, w, 6, "F"); bx += w; });
+      y += 8;
+      const ck = [MX2, MX2 + 50, MX2 + 72];
+      doc.setFontSize(7.2); doc.setTextColor(...PDF_GRIS); doc.setFont(undefined, "bold");
+      ["Componente", "Masa", "% de la masa estimada"].forEach((h, i) => doc.text(h, ck[i], y));
+      doc.setFont(undefined, "normal"); doc.setTextColor(0, 0, 0); y += 4.6;
+      KERR_COMP.forEach((c) => {
+        doc.setFillColor(...hexRgb(c.color)); doc.rect(MX2, y - 2.6, 2.6, 2.6, "F");
+        doc.setFontSize(8.3); doc.text(c.n, MX2 + 4, y); doc.text(fmt(K.masas[c.id], 2) + " kg", ck[1], y); doc.text(fmt(K.pct[c.id], 1) + " %", ck[2], y);
+        y += 4.9;
+      });
+      doc.setFont(undefined, "bold"); doc.text("Masa estimada (suma)", MX2, y); doc.text(fmt(K.total, 2) + " kg", ck[1], y);
+      doc.setFont(undefined, "normal"); y += 4.9;
+      doc.text("Masa medida", MX2, y); doc.text(fmt(V.masa, 2) + " kg", ck[1], y);
+      doc.text(`Diferencia ${K.difPct >= 0 ? "+" : ""}${fmt(K.difPct, 1)} %`, ck[2], y); y += 6;
+      doc.setFontSize(7); doc.setTextColor(...PDF_GRIS);
+      const nk = doc.splitTextToSize("Masas predichas con la estrategia Phantom (Kerr, 1988). Los porcentajes se expresan sobre la masa estimada; una diferencia con la masa medida de hasta ±5 % se considera aceptable.", AU2);
+      doc.text(nk, MX2, y); y += nk.length * 3.4 + 4; doc.setTextColor(0, 0, 0);
+    }
+  }
+
   // Historial
   const evs = evaluacionesDe(pacActual);
   if (evs.length > 1) {
@@ -1594,10 +1888,12 @@ function descargarCSV() {
   if (!ev) return;
   const R = calcular(ev, pac);
   const filas = [["Paciente", pac.nombre], ["Documento", pac.documento], ["Fecha", ev.fecha], [], ["Medida", "Unidad", "Toma 1", "Toma 2", "Toma 3", "Valor final"]];
-  MEDIDAS.forEach((m) => { const tm = (ev.m && ev.m[m.id]) || []; const r = valorMedida(ev, m.id); filas.push([m.n, m.u, tm[0] || "", tm[1] || "", tm[2] || "", r.v !== null ? r.v.toFixed(2) : ""]); });
+  filas.splice(3, 0, ["Perfil", R.perfil === "completo" ? "Completo" : "Restringido"]);
+  medidasPerfil(ev).forEach((m) => { const tm = (ev.m && ev.m[m.id]) || []; const r = valorMedida(ev, m.id); filas.push([m.n, m.u, tm[0] || "", tm[1] || "", tm[2] || "", r.v !== null ? r.v.toFixed(2) : ""]); });
   filas.push([], ["Σ6 pliegues (mm)", R.sum6 !== null ? R.sum6.toFixed(1) : ""], ["Σ8 pliegues (mm)", R.sum8 !== null ? R.sum8.toFixed(1) : ""],
     ["Endomorfia", R.endo !== null ? R.endo.toFixed(2) : ""], ["Mesomorfia", R.meso !== null ? R.meso.toFixed(2) : ""], ["Ectomorfia", R.ecto !== null ? R.ecto.toFixed(2) : ""]);
   ECUACIONES.forEach((e) => filas.push([`% grasa ${e.nombre}`, R.grasa[e.id].pct !== null ? R.grasa[e.id].pct.toFixed(1) : ""]));
+  if (R.kerr && R.kerr.completo) KERR_COMP.forEach((c) => filas.push([`Kerr: masa ${c.n.toLowerCase()} (kg)`, R.kerr.masas[c.id].toFixed(2), `${R.kerr.pct[c.id].toFixed(1)} %`]));
   const csv = "﻿" + filas.map((f) => f.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   descargarBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `antropometria_${sanitizarNombreArchivo(pac.nombre)}_${(ev.fecha || "").replaceAll("-", "")}.csv`);
 }
@@ -1619,8 +1915,10 @@ const APP_PROP = "isak1proforma";
 
 const COLS_PACIENTES = ["id", "documento", "nombre", "sexo", "fechaNac", "deporte", "modalidad", "nivel", "telefono", "actualizado", "eliminado", "json"];
 const RESUMEN_COLS = ["imc", "sum6", "sum8", "endo", "meso", "ecto", "masaOsea"].concat(ECUACIONES.map((q) => "grasa_" + q.id));
+// El orden hasta «json» no cambia, para que las hojas creadas antes sigan leyéndose; lo del perfil completo va después.
+const KERR_COLS = ["perfil"].concat(KERR_COMP.map((c) => "kerr_" + c.id));
 const COLS_EVALUACIONES = ["id", "pacienteId", "documento", "nombre", "fecha", "evaluador", "lugar", "actualizado", "eliminado"]
-  .concat(MEDIDAS.map((m) => m.id), RESUMEN_COLS, ["json"]);
+  .concat(MEDIDAS.filter((m) => !m.c).map((m) => m.id), RESUMEN_COLS, ["json"], MEDIDAS.filter((m) => m.c).map((m) => m.id), KERR_COLS);
 
 let tokenGoogle = null;      // { valor, expira }
 let clienteToken = null;
@@ -1665,6 +1963,8 @@ function resumenEval(e) {
   const out = { imc: r2(R.imc), sum6: r2(R.sum6), sum8: r2(R.sum8), endo: r2(R.endo), meso: r2(R.meso), ecto: r2(R.ecto), masaOsea: r2(R.masaOsea) };
   ECUACIONES.forEach((q) => { out["grasa_" + q.id] = r2(R.grasa[q.id].pct); });
   MEDIDAS.forEach((m) => { out[m.id] = r2(valorMedida(e, m.id).v); });
+  out.perfil = R.perfil;
+  KERR_COMP.forEach((c) => { out["kerr_" + c.id] = R.kerr && R.kerr.completo ? r2(R.kerr.masas[c.id]) : ""; });
   return out;
 }
 
@@ -1780,6 +2080,22 @@ async function asegurarHoja() {
   return cfg.hojaId;
 }
 
+// Hojas creadas antes del perfil completo: agrega columnas y actualiza los encabezados (una vez por sesión)
+let columnasRevisadas = null;
+async function asegurarColumnas() {
+  if (columnasRevisadas === cfg.hojaId) return;
+  const info = await api(`${SHEETS}/${cfg.hojaId}?fields=sheets.properties(title,sheetId,gridProperties.columnCount)`);
+  const hoja = (info.sheets || []).map((x) => x.properties).find((x) => x.title === "Evaluaciones");
+  const faltan = hoja ? COLS_EVALUACIONES.length + 2 - ((hoja.gridProperties && hoja.gridProperties.columnCount) || 0) : 0;
+  if (hoja && faltan > 0) {
+    await api(`${SHEETS}/${cfg.hojaId}:batchUpdate`, { method: "POST",
+      body: JSON.stringify({ requests: [{ appendDimension: { sheetId: hoja.sheetId, dimension: "COLUMNS", length: faltan } }] }) });
+  }
+  await api(`${SHEETS}/${cfg.hojaId}/values:batchUpdate`, { method: "POST",
+    body: JSON.stringify({ valueInputOption: "RAW", data: [{ range: "Evaluaciones!A1", values: [COLS_EVALUACIONES] }] }) });
+  columnasRevisadas = cfg.hojaId;
+}
+
 function filaPaciente(p) {
   return COLS_PACIENTES.map((c) => (c === "json" ? JSON.stringify({ ...p, sinc: undefined }) : c === "eliminado" ? (p.eliminado ? "sí" : "") : (p[c] ?? "")));
 }
@@ -1820,6 +2136,7 @@ async function sincronizar(silencioso) {
   try {
     await obtenerToken(false);
     await asegurarHoja();
+    await asegurarColumnas();
     const remotoP = await leerPestana("Pacientes", COLS_PACIENTES);
     const remotoE = await leerPestana("Evaluaciones", COLS_EVALUACIONES);
 
