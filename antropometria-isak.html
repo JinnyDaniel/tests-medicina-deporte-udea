@@ -136,7 +136,7 @@
   table.res{ width:100%; border-collapse:collapse; font-size:0.85rem; margin-top:6px; }
   table.res th{ text-align:left; font-size:0.72rem; color:#666; padding:6px; border-bottom:1px solid var(--gris-borde); }
   table.res td{ padding:6px; border-bottom:1px solid #eef0ee; font-variant-numeric:tabular-nums; }
-  table.res td.num{ text-align:right; }
+  table.res td.num, table.res th.num{ text-align:right; }
   table.res tr.sel td{ background:#f3faf9; font-weight:600; }
   .somato-wrap{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
   canvas#somatocarta{ width:100%; max-width:420px; border:1px solid var(--gris-borde); border-radius:8px; background:#fff; }
@@ -1170,10 +1170,11 @@ function renderResultados() {
   const media = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null);
   const temP = media(filas.filter((x) => x.m.t === "pliegue").map((x) => x.r.temRel));
   const temO = media(filas.filter((x) => x.m.t === "otra").map((x) => x.r.temRel));
+  const toma = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) ? fmt(n, 1) : ""; };
   document.getElementById("tablaCalidad").innerHTML = `<thead><tr><th>Medida</th><th class="num">1.ª</th><th class="num">2.ª</th><th class="num">3.ª</th><th class="num">Dif. %</th><th class="num">ETM</th><th class="num">ETM %</th></tr></thead><tbody>` +
     filas.map(({ m, r }) => {
       const tm = ev.m[m.id] || [];
-      return `<tr><td>${m.n}</td><td class="num">${esc(tm[0] || "")}</td><td class="num">${esc(tm[1] || "")}</td><td class="num">${esc(tm[2] || "")}</td>
+      return `<tr><td>${m.n}</td><td class="num">${toma(tm[0])}</td><td class="num">${toma(tm[1])}</td><td class="num">${toma(tm[2])}</td>
       <td class="num">${r.necesita3 ? `<span class="badge ${r.estado === "ok3" ? "pend" : "alerta"}">${fmt(r.dif, 1)}</span>` : fmt(r.dif, 1)}</td>
       <td class="num">${fmt(r.tem, 2)} ${m.u}</td><td class="num">${fmt(r.temRel, 2)}</td></tr>`;
     }).join("") + `</tbody>`;
