@@ -1708,7 +1708,7 @@ function camposListaD(doc, pares, y, tam = 8.4, salto = 4.9) {
     doc.setFont(undefined, "bold");
     const et = label + ": ";
     doc.text(et, MX2, y);
-    const w = doc.getTextWidth(et);
+    const w = doc.getTextWidth(label + ":") + 1.1;
     doc.setFont(undefined, "normal");
     const restante = AU2 - w;
     const ls = doc.splitTextToSize(String(val || "-"), restante);
@@ -1754,6 +1754,24 @@ function camposEnCuadricula(doc, pares, y) {
   return y + filas * alturaFila + 3;
 }
 
+// La fuente estándar del PDF (Helvetica, WinAnsi) no tiene −, ≈, ≥, ≤, Σ, Δ, subíndices ni superíndices
+// negativos: se reemplazan antes de escribir para que no salgan como comillas u otros símbolos sueltos.
+function limpiarTextoPdf(t) {
+  if (Array.isArray(t)) return t.map(limpiarTextoPdf);
+  return String(t)
+    .replace(/[−–]/g, "-").replace(/≈/g, "aprox. ").replace(/≥/g, ">=").replace(/≤/g, "<=")
+    .replace(/Σ\s?(\d)/g, "Suma $1").replace(/Σ/g, "Suma").replace(/Δ/g, "Dif. ")
+    .replace(/₂/g, "2").replace(/⁻¹/g, "^-1").replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+    .replace(/⚠️?/g, "(!)").replace(/→/g, "->").replace(/✓/g, "OK");
+}
+function prepararDocPdf(doc) {
+  const texto = doc.text.bind(doc), dividir = doc.splitTextToSize.bind(doc), ancho = doc.getTextWidth.bind(doc);
+  doc.text = (t, ...r) => texto(limpiarTextoPdf(t), ...r);
+  doc.splitTextToSize = (t, ...r) => dividir(limpiarTextoPdf(t), ...r);
+  doc.getTextWidth = (t) => ancho(limpiarTextoPdf(t));
+  return doc;
+}
+
 // jsPDF helper: wrap text and return the new Y position
 function escribirParrafo(doc, texto, x, y, maxAncho, alturaLinea) {
   const lineas = doc.splitTextToSize(texto, maxAncho);
@@ -1790,7 +1808,7 @@ async function descargarConsentimiento() {
     return;
   }
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = prepararDocPdf(new jsPDF());
 
   const logoPersonal = await cargarImagenComoDataURL("logo-pdf.png");
   const dimLogo = await obtenerDimensionesImagen(logoPersonal);
@@ -1822,7 +1840,7 @@ async function descargarConsentimiento() {
 
   doc.setTextColor(0, 0, 0);
   doc.setFontSize(9);
-  const parrafo1 = `Yo, ${nombre}, con documento N.o ${idParticipante}, he sido informado/a sobre la naturaleza, los objetivos, los beneficios y los riesgos del test de Bruce en cinta ergométrica, que se me propone realizar como parte de una evaluación de mi capacidad aeróbica.`;
+  const parrafo1 = `Yo, ${nombre}, con documento N.º ${idParticipante}, he sido informado/a sobre la naturaleza, los objetivos, los beneficios y los riesgos del test de Bruce en cinta ergométrica, que se me propone realizar como parte de una evaluación de mi capacidad aeróbica.`;
   y = escribirParrafo(doc, parrafo1, MX2, y, AU2, 4.0) + 4;
 
   doc.setTextColor(...PDF_AZUL_OSCURO);
@@ -1950,7 +1968,7 @@ function tablaRegistroPDF(doc, y, filas, nuevaPagina) {
 async function descargarReporte() {
   if (!validarDatosRazonables()) return;
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = prepararDocPdf(new jsPDF());
 
   const logoPersonal = await cargarImagenComoDataURL("logo-pdf.png");
   const dimLogo = await obtenerDimensionesImagen(logoPersonal);
@@ -2161,7 +2179,7 @@ async function descargarReporte() {
   if (firmaExaminador.dataUrl) {
     const anchoFirma = 45;
     const altoFirma = anchoFirma * (firmaExaminador.ratio || (308 / 745));
-    y = asegurar(y, altoFirma + 14);
+    if (y + altoFirma + 12 > 291) y = nuevaPagina();
     doc.addImage(firmaExaminador.dataUrl, "PNG", MX2, y, anchoFirma, altoFirma);
     y += altoFirma + 3;
     doc.setDrawColor(180, 180, 180); doc.setLineWidth(0.2);

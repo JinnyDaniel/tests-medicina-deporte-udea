@@ -1702,11 +1702,15 @@ async function descargarPDF() {
       asegurar(5);
       const tm = (ev.m && ev.m[m.id]) || [];
       const r = valorMedida(ev, m.id);
+      // Nombres largos (p. ej. «Tibiale mediale–sphyrion tibiale (pierna)»): se reduce la letra para que no pisen la 1.ª toma.
+      const nombreMedida = `${m.n} (${m.u})`;
+      let tamNombre = 8.3; doc.setFontSize(tamNombre);
+      while (doc.getTextWidth(nombreMedida) > cols[1] - cols[0] - 2 && tamNombre > 6) { tamNombre -= 0.2; doc.setFontSize(tamNombre); }
+      doc.text(nombreMedida, cols[0], y);
       doc.setFontSize(8.3);
-      doc.text(`${m.n} (${m.u})`, cols[0], y);
       [0, 1, 2].forEach((i) => doc.text(tm[i] ? String(tm[i]).replace(".", ",") : "", cols[i + 1], y));
       doc.setFont(undefined, "bold"); doc.text(r.v !== null ? fmt(r.v, 1) : "-", cols[4], y);
-      if (r.estado === "falta3") { doc.setTextColor(179, 38, 30); doc.text("falta 3.ª toma", cols[4] + 14, y); doc.setTextColor(0, 0, 0); }
+      if (r.estado === "falta3") { doc.setFont(undefined, "normal"); doc.setFontSize(6.8); doc.setTextColor(179, 38, 30); doc.text("falta 3.ª toma", MX2 + AU2, y, { align: "right" }); doc.setFontSize(8.3); doc.setTextColor(0, 0, 0); }
       doc.setFont(undefined, "normal");
       doc.setDrawColor(235, 238, 236); doc.setLineWidth(0.2); doc.line(MX2, y + 1.6, MX2 + AU2, y + 1.6);
       y += 5;
@@ -1718,7 +1722,7 @@ async function descargarPDF() {
     arr.forEach(([k, v]) => {
       asegurar(5);
       doc.setFont(undefined, "bold"); const e = k + ": "; doc.text(e, MX2, y);
-      const w = doc.getTextWidth(e); doc.setFont(undefined, "normal");
+      const w = doc.getTextWidth(k + ":") + 1.1; doc.setFont(undefined, "normal");
       const ls = doc.splitTextToSize(String(v ?? "-"), AU2 - w); doc.text(ls, MX2 + w, y); y += ls.length * 4.8;
     });
     y += 2;
