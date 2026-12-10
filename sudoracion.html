@@ -285,7 +285,13 @@
   .caja-identificacion .ayuda{ font-size:0.78rem; color:#555; margin:0 0 4px; }
   .subtitulo-examinador{ margin-top:22px; border-top:1px solid #eee; padding-top:16px; }
 
-  .intro-registro{ display:flex; gap:10px; align-items:flex-start; background:var(--amarillo); border:1px solid var(--amarillo-borde); border-radius:8px; padding:10px 14px; font-size:0.86rem; margin:12px 0 4px; }
+
+  details.supuestos{ margin-top:8px; }
+  details.supuestos summary{ cursor:pointer; font-size:0.8rem; font-weight:600; color:var(--teal); list-style:none; display:inline-flex; align-items:center; gap:6px; }
+  details.supuestos summary::-webkit-details-marker{ display:none; }
+  details.supuestos summary::before{ content:"?"; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--teal); color:#fff; font-size:0.66rem; font-weight:700; }
+  details.supuestos[open] summary{ margin-bottom:4px; }
+  details.supuestos .nota-metodo{ margin:4px 0 0; }
 </style>
 </head>
 <body>
@@ -462,7 +468,6 @@
   <!-- ===================== 4. HOJA DE REGISTRO ===================== -->
   <section class="bloque panel" id="panel-registro">
     <h2>4. Hoja de registro del test</h2>
-    <div class="intro-registro">📝 <span>Aquí se anotan los datos de la prueba en sí (peso antes y después, líquido ingerido, orina y duración), se calcula la tasa de sudoración y se descarga el reporte.</span></div>
     <div class="nota-metodo" style="margin-top:0;">Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. <em>Med Sci Sports Exerc.</em> 2007;39(2):377-390.</div>
 
     <div class="fila" style="margin-top:14px;">
@@ -504,7 +509,7 @@
       <p class="formula-tex campo-metodo-volumen" hidden>Líquido ingerido (L) <span class="op">=</span> Volumen total bebido (mL) <span class="op">÷</span> 1000</p>
       <p class="formula-tex">Pérdida de sudor (L) <span class="op">=</span> Peso pre (kg) <span class="op">−</span> Peso post (kg) <span class="op">+</span> Líquido ingerido (L) <span class="op">−</span> Orina (L)</p>
       <p class="formula-tex">Tasa de sudoración (L·h<sup>-1</sup>) <span class="op">=</span> Pérdida de sudor (L) <span class="op">÷</span> Duración del ejercicio (h)</p>
-      <p class="nota-metodo" style="margin-top:8px;">Se asume que 1 g de líquido del recipiente (método de pesaje) y 1 kg de peso corporal perdido equivalen, cada uno, a ≈1 mL/1 L de agua (densidad ≈1 g/mL)³,⁴. El % de pérdida de peso corporal (usado para clasificar el grado de deshidratación) se calcula sobre el cambio neto de peso, sin corregir por el líquido ingerido ni la orina, que es el indicador que usa el ACSM¹ para el riesgo durante el ejercicio.</p>
+      <details class="supuestos"><summary>Ver supuestos del cálculo</summary><p class="nota-metodo">Se asume que 1 g de líquido del recipiente (método de pesaje) y 1 kg de peso corporal perdido equivalen, cada uno, a ≈1 mL/1 L de agua (densidad ≈1 g/mL)³,⁴. El % de pérdida de peso corporal (usado para clasificar el grado de deshidratación) se calcula sobre el cambio neto de peso, sin corregir por el líquido ingerido ni la orina, que es el indicador que usa el ACSM¹ para el riesgo durante el ejercicio.</p></details>
     </div>
 
     <button type="button" style="margin-top:0;" onclick="calcularSudor()">Calcular tasa de sudoración</button>
