@@ -243,6 +243,23 @@
   .formula-tex .op{ color:var(--azul-oscuro); font-weight:600; }
   .formula-img{ display:block; max-width:100%; height:auto; margin-bottom:12px; }
   .formula-img:last-child{ margin-bottom:0; }
+
+  /* Pestañas (mismo patrón que antropometria-isak.html) */
+  .tabs{ display:flex; flex-wrap:wrap; row-gap:4px; gap:4px; overflow-x:auto; border-bottom:2px solid var(--teal); margin-bottom:0; scrollbar-width:thin; }
+  .tab{
+    background:#e7ecea; color:var(--azul-oscuro); border:none; border-radius:8px 8px 0 0; padding:9px 9px; margin:0;
+    font-size:0.82rem; flex:1 0 auto; justify-content:center; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px;
+  }
+  .tab:hover{ background:#dbe6e4; filter:none; }
+  .tab.activa{ background:var(--teal); color:#fff; }
+  .tab .pill{ font-size:0.68rem; font-weight:700; border-radius:20px; padding:1px 7px; background:#fff; color:#888; }
+  .tab .pill.completo{ color:#2e7d3b; }
+  .tab .pill.alerta{ color:#b3261e; }
+  section.bloque.panel{ display:none; border-top:none; border-radius:0 0 10px 10px; }
+  section.bloque.panel.activo{ display:block; }
+  .nav-panel{ display:flex; justify-content:space-between; margin-top:22px; gap:10px; border-top:1px solid #eee; padding-top:16px; }
+  .nav-panel .sig{ margin-left:auto; }
+  @media (max-width:480px){ .tab{ font-size:0.76rem; padding:8px 7px; } }
 </style>
 </head>
 <body>
@@ -274,8 +291,15 @@
   <h1 class="titulo-pagina">Tasa de sudoración e hidratación</h1>
   <p class="subtitulo-pagina">Cambio de peso corporal pre/post-ejercicio — Sawka y cols. (2007)</p>
 
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab activa" data-tab="chequeo">1. Chequeo <span class="pill" id="pill-chequeo"></span></button>
+    <button type="button" class="tab" data-tab="sesion">2. Sesión</button>
+    <button type="button" class="tab" data-tab="consentimiento">3. Consentimiento</button>
+    <button type="button" class="tab" data-tab="registro">4. Registro</button>
+  </nav>
+
   <!-- ===================== 1. LISTA DE CHEQUEO ===================== -->
-  <section class="bloque">
+  <section class="bloque panel activo" id="panel-chequeo">
     <h2>1. Lista de chequeo — material y preparación</h2>
     <div class="fila-checklist">
       <div>
@@ -301,10 +325,11 @@
         </ul>
       </div>
     </div>
+      <div class="nav-panel"><button type="button" class="sig" onclick="irRelativo(1)">2. Sesión &rarr;</button></div>
   </section>
 
   <!-- ===================== 2. DATOS DE LA SESIÓN ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-sesion">
     <h2>2. Datos de la sesión</h2>
     <div class="fila">
       <div><label>Fecha</label><input type="text" id="fecha"></div>
@@ -349,10 +374,11 @@
       <div><label>Temperatura ambiente (°C) — opcional <button type="button" class="info-btn" data-tip="ambiente" aria-label="Definición">?</button></label><input type="number" step="0.1" id="temperatura" min="-10" max="55"></div>
       <div><label>Humedad relativa (%) — opcional</label><input type="number" id="humedad" min="0" max="100"></div>
     </div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 1. Chequeo</button><button type="button" class="sig" onclick="irRelativo(1)">3. Consentimiento &rarr;</button></div>
   </section>
 
   <!-- ===================== 3. CONSENTIMIENTO INFORMADO ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-consentimiento">
     <h2>3. Consentimiento informado</h2>
     <div class="texto-consentimiento">
       <p>Yo, el/la participante identificado/a arriba, he sido informado/a sobre la naturaleza, los objetivos y los alcances de la medición de mi tasa de sudoración, que se me propone realizar durante mi sesión habitual de entrenamiento.</p>
@@ -392,10 +418,11 @@
     <div style="margin-top:18px;">
       <button type="button" onclick="descargarConsentimiento()">Descargar consentimiento informado (PDF)</button>
     </div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 2. Sesión</button><button type="button" class="sig" onclick="irRelativo(1)">4. Registro &rarr;</button></div>
   </section>
 
   <!-- ===================== 4. HOJA DE REGISTRO ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-registro">
     <h2>4. Hoja de registro del test</h2>
     <div class="nota-metodo" style="margin-top:0;">Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. <em>Med Sci Sports Exerc.</em> 2007;39(2):377-390.</div>
 
@@ -482,6 +509,7 @@
       ³ Baker LB. Sweating Rate and Sweat Sodium Concentration in Athletes: A Review of Methodology and Intra/Interindividual Variability. Sports Med. 2017;47(Suppl 1):111-128. (Confirma el cambio de peso corporal como el método más simple y preciso para estimar la tasa de sudoración de cuerpo entero.)<br>
       ⁴ Baker LB, Alfred S, Lee KA, Bonsignore JL, Osterberg KL, Shepherd B, De Chavez PJD, Bentkovski K. Accuracy of a smart bottle in measuring fluid intake by American football players during pre-season training. Sci Rep. 2023;13(1):11383. doi:10.1038/s41598-023-38613-9. (El peso del recipiente antes y después, convertido a volumen por la densidad del líquido, es el método de referencia gravimétrico usado en este estudio para cuantificar la ingesta de líquidos durante el ejercicio.)
     </div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 3. Consentimiento</button></div>
   </section>
 </main>
 
@@ -773,6 +801,7 @@ function desmarcarNinguno(campoId) {
 const canvas = document.getElementById("firmaCanvas");
 const ctx = canvas.getContext("2d");
 function ajustarCanvas() {
+  if (!canvas.getBoundingClientRect().width) return; // pestaña oculta: conservar tamaño y trazo
   const previa = (canvas.width && canvas.height && !firmaEstaVaciaSinGuardia()) ? canvas.toDataURL() : null;
   const ratio = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
@@ -828,6 +857,7 @@ function firmaExaminadorEstaVaciaSinGuardia() {
   return canvasExaminador.toDataURL() === blanco.toDataURL();
 }
 function ajustarCanvasExaminador() {
+  if (!canvasExaminador.getBoundingClientRect().width) return; // pestaña oculta: conservar tamaño y trazo
   const previa = (canvasExaminador.width && canvasExaminador.height && !firmaExaminadorEstaVaciaSinGuardia()) ? canvasExaminador.toDataURL() : null;
   const ratio = window.devicePixelRatio || 1;
   const rect = canvasExaminador.getBoundingClientRect();
@@ -1541,6 +1571,55 @@ async function descargarReporte() {
 
   doc.save(`reporte_test_sudoracion_${sanitizarNombreArchivo(val("nombre"))}.pdf`);
 }
+
+// ---------- Pestañas (mismo patrón que antropometria-isak.html) ----------
+// Todas las secciones siguen en la página (solo se ocultan), así que los cálculos,
+// los datos escritos y los PDF siguen leyendo todos los campos aunque su pestaña no esté visible.
+const ORDEN_TABS = Array.from(document.querySelectorAll("#tabs .tab")).map((b) => b.dataset.tab);
+document.querySelectorAll("#tabs .tab").forEach((b) => b.addEventListener("click", () => irA(b.dataset.tab)));
+function irA(tab) {
+  document.querySelectorAll("#tabs .tab").forEach((b) => b.classList.toggle("activa", b.dataset.tab === tab));
+  document.querySelectorAll("section.panel").forEach((p) => p.classList.toggle("activo", p.id === "panel-" + tab));
+  // Los lienzos de firma miden 0 px mientras su pestaña está oculta: se redimensionan al mostrarse.
+  redimensionarFirmasVisibles();
+  const tabs = document.getElementById("tabs");
+  const top = tabs.getBoundingClientRect().top + window.scrollY - 12;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+}
+function redimensionarFirmasVisibles() {
+  [[canvas, ajustarCanvas], [canvasExaminador, ajustarCanvasExaminador]].forEach(([c, ajustar]) => {
+    const ancho = c.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+    if (ancho && Math.floor(ancho) !== c.width) ajustar();
+  });
+}
+function irRelativo(paso) {
+  const actual = document.querySelector("#tabs .tab.activa").dataset.tab;
+  const i = ORDEN_TABS.indexOf(actual) + paso;
+  if (i >= 0 && i < ORDEN_TABS.length) irA(ORDEN_TABS[i]);
+}
+function actualizarPills() {
+  const chk = document.getElementById("pill-chequeo");
+  if (chk) {
+    const cajas = document.querySelectorAll("#panel-chequeo input[type=checkbox]");
+    const hechas = Array.from(cajas).filter((c) => c.checked).length;
+    chk.textContent = hechas + "/" + cajas.length;
+    chk.classList.toggle("completo", cajas.length > 0 && hechas === cajas.length);
+  }
+  const pq = document.getElementById("pill-parq");
+  if (pq) {
+    const items = document.querySelectorAll("#panel-parq .parq-item");
+    let resp = 0, si = false;
+    items.forEach((it) => {
+      const m = it.querySelector("input[type=radio]:checked");
+      if (m) { resp++; if (m.value === "si") si = true; }
+    });
+    pq.textContent = si ? "⚠ " + resp + "/" + items.length : resp + "/" + items.length;
+    pq.classList.toggle("alerta", si);
+    pq.classList.toggle("completo", !si && items.length > 0 && resp === items.length);
+  }
+}
+document.querySelector("main").addEventListener("change", actualizarPills);
+actualizarPills();
 </script>
 </body>
 </html>
