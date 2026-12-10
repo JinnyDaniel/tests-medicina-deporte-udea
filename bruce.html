@@ -298,6 +298,23 @@
   #borgOverlay .bo-pie .bo-cerrar{ background:#fff; color:var(--teal); }
   @media (max-width:600px){ #borgFab{ right:22px; padding:13px 12px; font-size:0.8rem; border-radius:24px; } }
   @media print{ #borgFab, #borgPop, #borgOverlay{ display:none !important; } }
+
+  /* Pestañas (mismo patrón que antropometria-isak.html) */
+  .tabs{ display:flex; flex-wrap:wrap; row-gap:4px; gap:4px; overflow-x:auto; border-bottom:2px solid var(--teal); margin-bottom:0; scrollbar-width:thin; }
+  .tab{
+    background:#e7ecea; color:var(--azul-oscuro); border:none; border-radius:8px 8px 0 0; padding:9px 9px; margin:0;
+    font-size:0.82rem; flex:1 0 auto; justify-content:center; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:6px;
+  }
+  .tab:hover{ background:#dbe6e4; filter:none; }
+  .tab.activa{ background:var(--teal); color:#fff; }
+  .tab .pill{ font-size:0.68rem; font-weight:700; border-radius:20px; padding:1px 7px; background:#fff; color:#888; }
+  .tab .pill.completo{ color:#2e7d3b; }
+  .tab .pill.alerta{ color:#b3261e; }
+  section.bloque.panel{ display:none; border-top:none; border-radius:0 0 10px 10px; }
+  section.bloque.panel.activo{ display:block; }
+  .nav-panel{ display:flex; justify-content:space-between; margin-top:22px; gap:10px; border-top:1px solid #eee; padding-top:16px; }
+  .nav-panel .sig{ margin-left:auto; }
+  @media (max-width:480px){ .tab{ font-size:0.76rem; padding:8px 7px; } }
 </style>
 </head>
 <body>
@@ -329,8 +346,16 @@
   <h1 class="titulo-pagina">Test de Bruce en cinta ergométrica</h1>
   <p class="subtitulo-pagina">Prueba máxima multiestadio — Bruce, Kusumi y Hosmer (1973)</p>
 
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab activa" data-tab="chequeo">1. Chequeo <span class="pill" id="pill-chequeo"></span></button>
+    <button type="button" class="tab" data-tab="pretest">2. Pre-test</button>
+    <button type="button" class="tab" data-tab="parq">3. PAR-Q <span class="pill" id="pill-parq"></span></button>
+    <button type="button" class="tab" data-tab="consentimiento">4. Consentimiento</button>
+    <button type="button" class="tab" data-tab="registro">5. Registro</button>
+  </nav>
+
   <!-- ===================== 1. LISTA DE CHEQUEO ===================== -->
-  <section class="bloque">
+  <section class="bloque panel activo" id="panel-chequeo">
     <h2>1. Lista de chequeo — material y preparación</h2>
     <div class="fila-checklist">
       <div>
@@ -359,10 +384,11 @@
         </ul>
       </div>
     </div>
+      <div class="nav-panel"><button type="button" class="sig" onclick="irRelativo(1)">2. Pre-test &rarr;</button></div>
   </section>
 
   <!-- ===================== 2. DATOS Y VALORACIÓN PRE-TEST ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-pretest">
     <h2>2. Valoración pre-test</h2>
     <div class="fila">
       <div><label>Fecha</label><input type="text" id="fecha"></div>
@@ -462,18 +488,20 @@
       <input type="text" id="ecgReposo" placeholder="Hallazgos relevantes" oninput="desmarcarNinguno('ecgReposo')">
       <label class="ninguno-check"><input type="checkbox" id="ecgReposoNinguno" onchange="toggleNinguno('ecgReposo')">Sin alteraciones</label>
     </div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 1. Chequeo</button><button type="button" class="sig" onclick="irRelativo(1)">3. PAR-Q &rarr;</button></div>
   </section>
 
   <!-- ===================== 2. PAR-Q ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-parq">
     <h2>3. PAR-Q</h2>
     <p class="parq-intro">Cuestionario de aptitud para la actividad física: identifica factores de riesgo que podrían contraindicar la realización de la prueba antes de someter al participante a esfuerzo físico.</p>
     <div id="parqLista"></div>
     <div id="avisoParq">⚠ Se marcó "Sí" en al menos una pregunta del PAR-Q. Se recomienda evaluación médica adicional antes de realizar la prueba.</div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 2. Pre-test</button><button type="button" class="sig" onclick="irRelativo(1)">4. Consentimiento &rarr;</button></div>
   </section>
 
   <!-- ===================== 3. CONSENTIMIENTO INFORMADO ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-consentimiento">
     <h2>4. Consentimiento informado</h2>
     <div class="texto-consentimiento">
       <p>Yo, el/la participante identificado/a arriba, he sido informado/a sobre la naturaleza, los objetivos, los beneficios y los riesgos del test de Bruce en cinta ergométrica, que se me propone realizar como parte de una evaluación de mi capacidad aeróbica.</p>
@@ -518,10 +546,11 @@
     <div style="margin-top:18px;">
       <button type="button" onclick="descargarConsentimiento()">Descargar consentimiento informado (PDF)</button>
     </div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 3. PAR-Q</button><button type="button" class="sig" onclick="irRelativo(1)">5. Registro &rarr;</button></div>
   </section>
 
   <!-- ===================== 5. HOJA DE REGISTRO ===================== -->
-  <section class="bloque">
+  <section class="bloque panel" id="panel-registro">
     <h2>5. Hoja de registro del test</h2>
     <div class="nota-metodo" style="margin-top:0;">Bruce RA, Kusumi F, Hosmer D. Maximal oxygen intake and nomographic assessment of functional aerobic impairment in cardiovascular disease. <em>Am Heart J.</em> 1973;85(4):546-62.</div>
     <p class="parq-intro" style="margin-top:12px;">Protocolo multiestadio continuo: estadios de 3 minutos, sin pausas entre ellos, con aumento de velocidad e inclinación hasta el límite de fatiga o la aparición de síntomas o signos limitantes. Registre FC, TA y ECG/síntomas en el último minuto de cada estadio, y la TA y el ECG también durante 5 minutos de recuperación sentado. La escala de Borg es un complemento y no forma parte del protocolo original.</p>
@@ -610,6 +639,7 @@
       ² Bruce RA, Kusumi F, Hosmer D. Maximal oxygen intake and nomographic assessment of functional aerobic impairment in cardiovascular disease. Am Heart J. 1973;85(4):546-62. PMID: 4632004. doi:10.1016/0002-8703(73)90502-4.<br>
       ³ American College of Sports Medicine. ACSM's Guidelines for Exercise Testing and Prescription. 12.ª ed. Philadelphia: Wolters Kluwer; 2025. ISBN 978-1-9752-1921-5. (Tabla de contraindicaciones absolutas y relativas para la prueba de esfuerzo.)
     </div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 4. Consentimiento</button></div>
   </section>
 </main>
 
@@ -1114,6 +1144,7 @@ function actualizarAlertaTaReposo() {
 const canvas = document.getElementById("firmaCanvas");
 const ctx = canvas.getContext("2d");
 function ajustarCanvas() {
+  if (!canvas.getBoundingClientRect().width) return; // pestaña oculta: conservar tamaño y trazo
   // Preserva el trazo existente: redimensionar el canvas (cambiar width/height)
   // borra su contenido, así que lo guardamos antes y lo volvemos a dibujar después.
   const previa = (canvas.width && canvas.height && !firmaEstaVaciaSinGuardia()) ? canvas.toDataURL() : null;
@@ -1172,6 +1203,7 @@ function firmaExaminadorEstaVaciaSinGuardia() {
   return canvasExaminador.toDataURL() === blanco.toDataURL();
 }
 function ajustarCanvasExaminador() {
+  if (!canvasExaminador.getBoundingClientRect().width) return; // pestaña oculta: conservar tamaño y trazo
   const previa = (canvasExaminador.width && canvasExaminador.height && !firmaExaminadorEstaVaciaSinGuardia()) ? canvasExaminador.toDataURL() : null;
   const ratio = window.devicePixelRatio || 1;
   const rect = canvasExaminador.getBoundingClientRect();
@@ -2214,6 +2246,55 @@ document.getElementById("borgGuardar").addEventListener("click", () => {
   ponerBorg(inp, borgSel);
   cerrarBorgOverlay();
 });
+
+// ---------- Pestañas (mismo patrón que antropometria-isak.html) ----------
+// Todas las secciones siguen en la página (solo se ocultan), así que los cálculos,
+// los datos escritos y los PDF siguen leyendo todos los campos aunque su pestaña no esté visible.
+const ORDEN_TABS = Array.from(document.querySelectorAll("#tabs .tab")).map((b) => b.dataset.tab);
+document.querySelectorAll("#tabs .tab").forEach((b) => b.addEventListener("click", () => irA(b.dataset.tab)));
+function irA(tab) {
+  document.querySelectorAll("#tabs .tab").forEach((b) => b.classList.toggle("activa", b.dataset.tab === tab));
+  document.querySelectorAll("section.panel").forEach((p) => p.classList.toggle("activo", p.id === "panel-" + tab));
+  // Los lienzos de firma miden 0 px mientras su pestaña está oculta: se redimensionan al mostrarse.
+  redimensionarFirmasVisibles();
+  const tabs = document.getElementById("tabs");
+  const top = tabs.getBoundingClientRect().top + window.scrollY - 12;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
+}
+function redimensionarFirmasVisibles() {
+  [[canvas, ajustarCanvas], [canvasExaminador, ajustarCanvasExaminador]].forEach(([c, ajustar]) => {
+    const ancho = c.getBoundingClientRect().width * (window.devicePixelRatio || 1);
+    if (ancho && Math.floor(ancho) !== c.width) ajustar();
+  });
+}
+function irRelativo(paso) {
+  const actual = document.querySelector("#tabs .tab.activa").dataset.tab;
+  const i = ORDEN_TABS.indexOf(actual) + paso;
+  if (i >= 0 && i < ORDEN_TABS.length) irA(ORDEN_TABS[i]);
+}
+function actualizarPills() {
+  const chk = document.getElementById("pill-chequeo");
+  if (chk) {
+    const cajas = document.querySelectorAll("#panel-chequeo input[type=checkbox]");
+    const hechas = Array.from(cajas).filter((c) => c.checked).length;
+    chk.textContent = hechas + "/" + cajas.length;
+    chk.classList.toggle("completo", cajas.length > 0 && hechas === cajas.length);
+  }
+  const pq = document.getElementById("pill-parq");
+  if (pq) {
+    const items = document.querySelectorAll("#panel-parq .parq-item");
+    let resp = 0, si = false;
+    items.forEach((it) => {
+      const m = it.querySelector("input[type=radio]:checked");
+      if (m) { resp++; if (m.value === "si") si = true; }
+    });
+    pq.textContent = si ? "⚠ " + resp + "/" + items.length : resp + "/" + items.length;
+    pq.classList.toggle("alerta", si);
+    pq.classList.toggle("completo", !si && items.length > 0 && resp === items.length);
+  }
+}
+document.querySelector("main").addEventListener("change", actualizarPills);
+actualizarPills();
 </script>
 
 </body>
