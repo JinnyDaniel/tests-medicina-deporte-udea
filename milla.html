@@ -1265,7 +1265,7 @@ function camposListaD(doc, pares, y, tam = 8.4, salto = 4.9) {
     doc.setFont(undefined, "bold");
     const et = label + ": ";
     doc.text(et, MX2, y);
-    const w = doc.getTextWidth(et);
+    const w = doc.getTextWidth(label + ":") + 1.1;
     doc.setFont(undefined, "normal");
     const restante = AU2 - w;
     const ls = doc.splitTextToSize(String(val || "-"), restante);
@@ -1311,6 +1311,24 @@ function camposEnCuadricula(doc, pares, y) {
   return y + filas * alturaFila + 3;
 }
 
+// La fuente estándar del PDF (Helvetica, WinAnsi) no tiene −, ≈, ≥, ≤, Σ, Δ, subíndices ni superíndices
+// negativos: se reemplazan antes de escribir para que no salgan como comillas u otros símbolos sueltos.
+function limpiarTextoPdf(t) {
+  if (Array.isArray(t)) return t.map(limpiarTextoPdf);
+  return String(t)
+    .replace(/[−–]/g, "-").replace(/≈/g, "aprox. ").replace(/≥/g, ">=").replace(/≤/g, "<=")
+    .replace(/Σ\s?(\d)/g, "Suma $1").replace(/Σ/g, "Suma").replace(/Δ/g, "Dif. ")
+    .replace(/₂/g, "2").replace(/⁻¹/g, "^-1").replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+    .replace(/⚠️?/g, "(!)").replace(/→/g, "->").replace(/✓/g, "OK");
+}
+function prepararDocPdf(doc) {
+  const texto = doc.text.bind(doc), dividir = doc.splitTextToSize.bind(doc), ancho = doc.getTextWidth.bind(doc);
+  doc.text = (t, ...r) => texto(limpiarTextoPdf(t), ...r);
+  doc.splitTextToSize = (t, ...r) => dividir(limpiarTextoPdf(t), ...r);
+  doc.getTextWidth = (t) => ancho(limpiarTextoPdf(t));
+  return doc;
+}
+
 // jsPDF helper: wrap text and return the new Y position
 function escribirParrafo(doc, texto, x, y, maxAncho, alturaLinea) {
   const lineas = doc.splitTextToSize(texto, maxAncho);
@@ -1348,7 +1366,7 @@ async function descargarConsentimiento() {
     return;
   }
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = prepararDocPdf(new jsPDF());
 
   const logoPersonal = await cargarImagenComoDataURL("logo-pdf.png");
   const dimLogo = await obtenerDimensionesImagen(logoPersonal);
@@ -1362,14 +1380,17 @@ async function descargarConsentimiento() {
   const sexoVal = document.getElementById("sexo").value;
   const sexoTexto = sexoVal === "1" ? "Hombre" : (sexoVal === "0" ? "Mujer" : "-");
 
-  dibujarSidebarD(doc, {
+  const paramsSidebar = {
     logoDataUrl: logoPersonal, dimLogo, etiquetaPersona: etiquetaEvaluado(sexoVal),
     nombre, doc_id: idParticipante, edad: document.getElementById("edad").value || "-", sexoTexto,
     contactoNombre: document.getElementById("contactoEmergenciaNombre").value,
     contactoTel: document.getElementById("contactoEmergenciaTel").value,
     fecha, examinador: evaluador,
     registroMedico: firmaExaminador.registroMedico,
-  });
+  };
+  dibujarSidebarD(doc, paramsSidebar);
+  const nuevaPagina = () => { doc.addPage(); dibujarSidebarD(doc, paramsSidebar); return 20; };
+  const asegurar = (y, alto) => (y + alto > 282 ? nuevaPagina() : y);
 
   doc.setFont(undefined, "bold"); doc.setFontSize(16.5); doc.setTextColor(30, 34, 32);
   doc.text("Consentimiento informado", MX2, 24);
@@ -1379,7 +1400,7 @@ async function descargarConsentimiento() {
 
   doc.setTextColor(0, 0, 0);
   doc.setFontSize(9);
-  const parrafo1 = `Yo, ${nombre}, con documento N.o ${idParticipante}, he sido informado/a sobre la naturaleza, los objetivos, los beneficios y los riesgos del test de caminata de 1 milla, que se me propone realizar como parte de una evaluación de mi condición física.`;
+  const parrafo1 = `Yo, ${nombre}, con documento N.º ${idParticipante}, he sido informado/a sobre la naturaleza, los objetivos, los beneficios y los riesgos del test de caminata de 1 milla, que se me propone realizar como parte de una evaluación de mi condición física.`;
   y = escribirParrafo(doc, parrafo1, MX2, y, AU2, 4.3) + 4;
 
   doc.setTextColor(...PDF_AZUL_OSCURO);
@@ -1413,6 +1434,8 @@ async function descargarConsentimiento() {
   y = escribirParrafo(doc, parrafoDatos2, MX2, y, AU2, 4.3) + 2;
 
   y += 2;
+  // Si la declaración y las firmas no caben en lo que queda de la hoja, pasan a una página nueva.
+  y = asegurar(y, 55);
   doc.setFillColor(...CREMA_D);
   doc.setDrawColor(...PDF_BORDE_CLARO);
   const declaracion = "Declaro que he leído y comprendido la información anterior, que he tenido la oportunidad de hacer preguntas y que éstas me han sido respondidas satisfactoriamente. Tras ello, participo de forma voluntaria y autorizo la realización de la prueba en las condiciones descritas.";
@@ -1459,7 +1482,7 @@ async function descargarConsentimiento() {
 async function descargarReporte() {
   if (!validarDatosRazonables()) return;
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = prepararDocPdf(new jsPDF());
 
   const logoPersonal = await cargarImagenComoDataURL("logo-pdf.png");
   const dimLogo = await obtenerDimensionesImagen(logoPersonal);
@@ -1474,13 +1497,16 @@ async function descargarReporte() {
   const sexoVal = document.getElementById("sexo").value;
   const sexoTexto = sexoVal === "1" ? "Hombre" : (sexoVal === "0" ? "Mujer" : "-");
 
-  dibujarSidebarD(doc, {
+  const paramsSidebar = {
     logoDataUrl: logoPersonal, dimLogo, etiquetaPersona: etiquetaEvaluado(sexoVal),
     nombre: val("nombre"), doc_id: val("id"), edad: val("edad"), sexoTexto,
     contactoNombre: val("contactoEmergenciaNombre"), contactoTel: val("contactoEmergenciaTel"),
     fecha: val("fecha"), examinador: val("examinador"),
     registroMedico: firmaExaminador.registroMedico,
-  });
+  };
+  dibujarSidebarD(doc, paramsSidebar);
+  const nuevaPagina = () => { doc.addPage(); dibujarSidebarD(doc, paramsSidebar); return 20; };
+  const asegurar = (y, alto) => (y + alto > 282 ? nuevaPagina() : y);
 
   doc.setFont(undefined, "bold"); doc.setFontSize(16.5); doc.setTextColor(30, 34, 32);
   doc.text("Reporte de test", MX2, 24);
@@ -1488,6 +1514,7 @@ async function descargarReporte() {
   doc.text("Test de caminata de 1 milla — Kline y cols. (1987)", MX2, 30.5);
   let y = 42;
 
+  y = asegurar(y, 24);
   y = tituloD(doc, "Antecedentes", y);
   y = camposListaD(doc, [
     ["Enfermedades", valOrNinguno("enfermedades", "Ninguna")],
@@ -1497,6 +1524,7 @@ async function descargarReporte() {
     ["Alergias", valOrNinguno("alergias", "Ninguna conocida")],
   ], y);
 
+  y = asegurar(y, 24);
   y = tituloD(doc, "Examen físico", y);
   y = camposListaD(doc, [
     ["Peso", `${val("peso")} kg (${val("pesoLb")} lb)`],
@@ -1505,6 +1533,7 @@ async function descargarReporte() {
     ["FC máxima calculada", `${val("fcMax")} lpm`],
   ], y);
 
+  y = asegurar(y, 24);
   y = tituloD(doc, "PAR-Q", y);
   const respuestas = respuestasParq();
   const positivas = respuestas.map((r, i) => ({ ...r, n: i + 1 })).filter((r) => r.respuesta === "Sí");
@@ -1534,6 +1563,7 @@ async function descargarReporte() {
   }
   y += 2;
 
+  y = asegurar(y, 24);
   y = tituloD(doc, "Hoja de registro", y);
   const t1min = document.getElementById("t1min").value || "0";
   const t1seg = document.getElementById("t1seg").value || "0";
@@ -1547,6 +1577,7 @@ async function descargarReporte() {
   const vRel = document.getElementById("valorRelativo").textContent;
 
   const altoBox = 38;
+  y = asegurar(y, altoBox + 2);
   doc.setFillColor(...CREMA_D);
   doc.roundedRect(MX2, y, AU2, altoBox, 2.5, 2.5, "F");
   doc.setFont(undefined, "bold"); doc.setFontSize(8); doc.setTextColor(...PDF_AZUL_OSCURO);
@@ -1582,16 +1613,19 @@ async function descargarReporte() {
   y += altoBox + 5;
   doc.setTextColor(0, 0, 0);
 
+  y = asegurar(y, 24);
   y = tituloD(doc, "Evaluación posterior", y);
   y = camposListaD(doc, [
     ["Síntomas", valOrNinguno("sintomas", "Ninguno")],
   ], y);
 
+  y = asegurar(y, 18);
   doc.setFont(undefined, "bold"); doc.setFontSize(8.4); doc.setTextColor(0, 0, 0);
   doc.text("Observaciones:", MX2, y);
   doc.setFont(undefined, "normal");
   y = escribirParrafo(doc, val("observaciones") || "-", MX2, y + 5, AU2, 4.2) + 4;
 
+  y = asegurar(y, 14);
   doc.setFontSize(6.4); doc.setTextColor(...PDF_GRIS);
   y = escribirParrafo(doc, "Kline GM, Porcari JP, Hintermeister R, Freedson PS, Ward A, McCarron RF, Ross J, Rippe JM. Estimation of VO2max from a one-mile track walk, gender, age, and body weight. Med Sci Sports Exerc. 1987;19(3):253-9.", MX2, y, AU2, 3.2) + 6;
   doc.setTextColor(0, 0, 0);
@@ -1600,6 +1634,7 @@ async function descargarReporte() {
   if (firmaExaminador.dataUrl) {
     const anchoFirma = 45;
     const altoFirma = anchoFirma * (firmaExaminador.ratio || (308 / 745));
+    if (y + altoFirma + 12 > 291) y = nuevaPagina();
     doc.addImage(firmaExaminador.dataUrl, "PNG", MX2, y, anchoFirma, altoFirma);
     y += altoFirma + 3;
     doc.setDrawColor(180, 180, 180); doc.setLineWidth(0.2);
