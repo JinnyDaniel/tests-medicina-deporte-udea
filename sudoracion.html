@@ -52,6 +52,7 @@
   }
   .titulo-pagina{ text-align:center; margin-bottom:6px; color:var(--azul-oscuro); }
   .subtitulo-pagina{ text-align:center; color:#555; margin-top:0; margin-bottom:26px; font-style:italic; }
+  [hidden]{ display:none !important; }
   label{ display:block; font-size:0.86rem; font-weight:600; margin:10px 0 4px; }
   input[type=text], input[type=number], input[type=tel], select, textarea{
     width:100%; padding:8px 10px; border:1px solid #bbb; border-radius:6px; font-size:0.92rem;
@@ -278,7 +279,7 @@
         <ul class="checklist">
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Báscula de precisión (idealmente resolución ≥100 g), la misma para las dos pesadas.</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Toalla seca para retirar el sudor de la piel antes de la pesada posterior al ejercicio.</span></label></li>
-          <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Recipiente o botella con el líquido para beber durante la sesión, para pesarlo completo antes de empezar y de nuevo al terminar (la misma báscula de la pesada corporal sirve para esto).</span></label></li>
+          <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Recipiente o botella con el líquido para beber durante la sesión: para el método de pesaje, pesarlo completo antes de empezar y de nuevo al terminar (la misma báscula de la pesada corporal sirve); para el método de volumen, usar botellas o vasos de volumen conocido o un recipiente graduado.</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Recipiente graduado para medir la orina, si el participante orina durante la sesión (opcional, mejora la precisión).</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Cronómetro (disponible en esta página) para registrar la duración real del entrenamiento.</span></label></li>
           <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>Este formulario a mano (computador, tablet o celular) para diligenciar y descargar los PDF.</span></label></li>
@@ -399,8 +400,17 @@
       <div><label>Peso después del ejercicio (kg) <button type="button" class="info-btn" data-tip="pesopost" aria-label="Definición">?</button></label><input type="number" step="0.1" id="pesoPost" min="20" max="250"></div>
     </div>
     <div class="fila">
-      <div><label>Peso del recipiente de líquido, antes (g) <button type="button" class="info-btn" data-tip="recipiente" aria-label="Definición">?</button></label><input type="number" step="1" id="pesoRecipienteAntes" min="0" max="5000" placeholder="0"></div>
-      <div><label>Peso del recipiente de líquido, después (g)</label><input type="number" step="1" id="pesoRecipienteDespues" min="0" max="5000" placeholder="0"></div>
+      <div><label>Método para calcular el líquido ingerido <button type="button" class="info-btn" data-tip="metodoliquido" aria-label="Definición">?</button></label>
+        <select id="metodoLiquido" onchange="actualizarMetodoLiquido()">
+          <option value="pesaje" selected>Por pesaje del recipiente (antes − después)</option>
+          <option value="volumen">Volumen total bebido (mL), registrado directamente</option>
+        </select>
+      </div>
+    </div>
+    <div class="fila">
+      <div class="campo-metodo-pesaje"><label>Peso del recipiente de líquido, antes (g) <button type="button" class="info-btn" data-tip="recipiente" aria-label="Definición">?</button></label><input type="number" step="1" id="pesoRecipienteAntes" min="0" max="5000" placeholder="0"></div>
+      <div class="campo-metodo-pesaje"><label>Peso del recipiente de líquido, después (g)</label><input type="number" step="1" id="pesoRecipienteDespues" min="0" max="5000" placeholder="0"></div>
+      <div class="campo-metodo-volumen" hidden><label>Volumen total de líquido bebido (mL) <button type="button" class="info-btn" data-tip="volumenbebido" aria-label="Definición">?</button></label><input type="number" step="10" id="volumenIngerido" min="0" max="10000" placeholder="0"></div>
       <div><label>Orina durante el ejercicio (mL) — opcional</label><input type="number" id="orina" min="0" max="2000" placeholder="0"></div>
     </div>
     <div class="fila">
@@ -410,10 +420,11 @@
 
     <div class="formula-box">
       <p class="formula-titulo">Método utilizado (cambio de peso corporal) — Sawka y cols. (2007)¹</p>
-      <p class="formula-tex">Líquido ingerido (L) <span class="op">=</span> [Peso recipiente antes (g) <span class="op">−</span> Peso recipiente después (g)] <span class="op">÷</span> 1000</p>
+      <p class="formula-tex campo-metodo-pesaje">Líquido ingerido (L) <span class="op">=</span> [Peso recipiente antes (g) <span class="op">−</span> Peso recipiente después (g)] <span class="op">÷</span> 1000</p>
+      <p class="formula-tex campo-metodo-volumen" hidden>Líquido ingerido (L) <span class="op">=</span> Volumen total bebido (mL) <span class="op">÷</span> 1000</p>
       <p class="formula-tex">Pérdida de sudor (L) <span class="op">=</span> Peso pre (kg) <span class="op">−</span> Peso post (kg) <span class="op">+</span> Líquido ingerido (L) <span class="op">−</span> Orina (L)</p>
       <p class="formula-tex">Tasa de sudoración (L·h<sup>-1</sup>) <span class="op">=</span> Pérdida de sudor (L) <span class="op">÷</span> Duración del ejercicio (h)</p>
-      <p class="nota-metodo" style="margin-top:8px;">Se asume que 1 g de líquido del recipiente y 1 kg de peso corporal perdido equivalen, cada uno, a ≈1 mL/1 L de agua (densidad ≈1 g/mL)³,⁴. El % de pérdida de peso corporal (usado para clasificar el grado de deshidratación) se calcula sobre el cambio neto de peso, sin corregir por el líquido ingerido ni la orina, que es el indicador que usa el ACSM¹ para el riesgo durante el ejercicio.</p>
+      <p class="nota-metodo" style="margin-top:8px;">Se asume que 1 g de líquido del recipiente (método de pesaje) y 1 kg de peso corporal perdido equivalen, cada uno, a ≈1 mL/1 L de agua (densidad ≈1 g/mL)³,⁴. El % de pérdida de peso corporal (usado para clasificar el grado de deshidratación) se calcula sobre el cambio neto de peso, sin corregir por el líquido ingerido ni la orina, que es el indicador que usa el ACSM¹ para el riesgo durante el ejercicio.</p>
     </div>
 
     <button type="button" style="margin-top:0;" onclick="calcularSudor()">Calcular tasa de sudoración</button>
@@ -489,13 +500,13 @@
   <p class="subt">Tasa de sudoración e hidratación</p>
   <ul class="protocolo-lista" id="protocoloLista">
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>1. Explicar la prueba y firmar el consentimiento informado.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>2. Pesar el recipiente de líquido lleno, antes de empezar (peso del recipiente, antes).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>2. Método de pesaje: pesar el recipiente de líquido lleno, antes de empezar (peso del recipiente, antes). Método de volumen: anotar el volumen de cada bebida que se entregue.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>3. El participante orina (vejiga vacía) y se pesa con ropa mínima o seca (peso pre).</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>4. Iniciar el cronómetro al comenzar el entrenamiento.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>5. Durante la sesión: si aplica, registrar el volumen de orina.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>6. Al terminar: detener el cronómetro y registrar la duración total.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>7. Secar el sudor de la piel con la toalla y pesar nuevamente, con la misma ropa que en la pesada pre (peso post).</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>8. Pesar el recipiente de líquido restante (peso del recipiente, después).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>8. Método de pesaje: pesar el recipiente de líquido restante (peso del recipiente, después). Método de volumen: sumar el volumen total bebido (mL).</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>9. Calcular la tasa de sudoración y revisar las recomendaciones de hidratación.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>10. Evaluación posterior: indagar síntomas antes del alta.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>11. Descargar y archivar los PDF.</span></label></li>
@@ -556,6 +567,8 @@ const DEFINICIONES_CAMPO = {
   pesopre: "Idealmente con la vejiga vacía y la menor cantidad de ropa posible (o ropa seca y liviana equivalente a la de la pesada posterior), en la misma báscula que se usará después.",
   pesopost: "Con el sudor de la piel secado con una toalla (no retirar el sudor subestima la pérdida) y, si es posible, con la misma ropa —ya seca— que en la pesada previa.",
   recipiente: "El volumen de líquido ingerido se calcula pesando el recipiente completo antes de la sesión y lo que queda al terminar: la diferencia en gramos equivale aproximadamente al volumen bebido en mL (densidad del agua ≈1 g/mL). Es el método gravimétrico de referencia para cuantificar la ingesta de líquidos durante el ejercicio⁴. Si el participante rellena el recipiente durante la sesión, sume ese peso adicional al peso registrado como 'antes'.",
+  metodoliquido: "Elija cómo se cuantifica el líquido ingerido durante la sesión. Por pesaje: se pesa el recipiente lleno antes y lo que queda al terminar; la diferencia en gramos equivale a mL (método gravimétrico de referencia⁴, el más preciso). Volumen total: se registra directamente el volumen bebido en mL (p. ej., número de botellas o vasos de volumen conocido, o un recipiente graduado); es más práctico en campo, pero depende de que el registro sea completo y de que el participante no derrame ni escupa líquido.",
+  volumenbebido: "Volumen total de líquido que el participante bebió durante toda la sesión, en mL (p. ej., 2 botellas de 500 mL completas = 1000 mL). Sume todas las bebidas consumidas entre la pesada pre y la pesada post. El líquido derramado, usado para mojarse o escupido no cuenta como ingerido.",
   pctpeso: "Porcentaje del peso corporal perdido entre antes y después del ejercicio, sin corregir por el líquido ingerido ni la orina: es el indicador que usa el ACSM¹ para el riesgo de deshidratación durante el ejercicio. El ACSM¹ fija el 2 % como el umbral a partir del cual el déficit de agua puede deteriorar el rendimiento y la termorregulación. No existe un punto de corte único de 'deshidratación significativa': aquí se usa >3 % como una referencia orientadora, no un valor validado por un estudio específico, para señalar un déficit claramente mayor.",
   recomendacion: "El volumen por hora sugerido para la próxima sesión se estima igual a la tasa de sudoración medida en ESTA sesión, ajustándolo siempre a lo que tolere el estómago; el ACSM¹ recomienda beber lo suficiente para no perder más del 2 % del peso corporal, sin sobrepasar la tolerancia gastrointestinal individual. La rehidratación posterior a esta sesión usa la relación de 150 % del peso perdido que describieron Shirreffs y cols.² (1996): reponer solo el volumen exacto perdido no basta, porque buena parte se excreta de nuevo como orina si la bebida no contiene suficiente sodio.",
 };
@@ -848,6 +861,7 @@ const RANGOS_RAZONABLES = {
   pesoPost: { min: 20, max: 250, etiqueta: "El peso después del ejercicio" },
   pesoRecipienteAntes: { min: 0, max: 5000, etiqueta: "El peso del recipiente de líquido, antes" },
   pesoRecipienteDespues: { min: 0, max: 5000, etiqueta: "El peso del recipiente de líquido, después" },
+  volumenIngerido: { min: 0, max: 10000, etiqueta: "El volumen total de líquido bebido" },
   orina: { min: 0, max: 2000, etiqueta: "La orina durante el ejercicio" },
   temperatura: { min: -10, max: 55, etiqueta: "La temperatura ambiente" },
   humedad: { min: 0, max: 100, etiqueta: "La humedad relativa" },
@@ -900,6 +914,7 @@ function validarTelefono(id, etiqueta) {
 
 function validarDatosRazonables() {
   for (const id of Object.keys(RANGOS_RAZONABLES)) {
+    if (document.getElementById(id).closest("[hidden]")) continue; // campo del método de líquido no seleccionado
     if (!validarRangoNumerico(id)) return false;
   }
   if (!validarDuracion()) return false;
@@ -911,6 +926,22 @@ function validarDatosRazonables() {
 const UMBRAL_DESHIDRATACION_LEVE = 2;          // % de peso corporal (ACSM, 2007)
 const UMBRAL_DESHIDRATACION_SIGNIFICATIVA = 3; // % de peso corporal (referencia orientadora, no un punto de corte validado)
 const FACTOR_REHIDRATACION_POST = 1.5;         // 150 % del déficit neto de peso corporal (Shirreffs y cols., 1996)
+
+// ---------- Método de cuantificación del líquido ingerido ----------
+const ETIQUETAS_METODO_LIQUIDO = {
+  pesaje: "Pesaje del recipiente (antes − después)",
+  volumen: "Volumen total bebido, registrado directamente",
+};
+
+function metodoLiquidoActual() {
+  return document.getElementById("metodoLiquido").value === "volumen" ? "volumen" : "pesaje";
+}
+
+function actualizarMetodoLiquido() {
+  const metodo = metodoLiquidoActual();
+  document.querySelectorAll(".campo-metodo-pesaje").forEach((el) => { el.hidden = metodo !== "pesaje"; });
+  document.querySelectorAll(".campo-metodo-volumen").forEach((el) => { el.hidden = metodo !== "volumen"; });
+}
 
 function obtenerResultadosSudor() {
   const pesoPre = parseFloat(document.getElementById("pesoPre").value);
@@ -924,18 +955,27 @@ function obtenerResultadosSudor() {
 
   if (![pesoPre, pesoPost].every(isFinite) || durHoras <= 0) return null;
 
-  // Líquido ingerido por diferencia de peso del recipiente (g ≈ mL, densidad del agua ≈1 g/mL)⁴.
-  const hayRecipiente = isFinite(pesoRecipienteAntes) && isFinite(pesoRecipienteDespues);
-  const liquidoG = hayRecipiente ? (pesoRecipienteAntes - pesoRecipienteDespues) : 0;
-  const recipienteInconsistente = hayRecipiente && liquidoG < 0;
-  const liqL = Math.max(0, liquidoG) / 1000;
+  // Líquido ingerido según el método elegido:
+  //  - pesaje: diferencia de peso del recipiente (g ≈ mL, densidad del agua ≈1 g/mL)⁴;
+  //  - volumen: volumen total bebido registrado directamente (mL).
+  const metodoLiquido = metodoLiquidoActual();
+  const volumenIngeridoMl = parseFloat(document.getElementById("volumenIngerido").value);
+  let liquidoG = 0, recipienteInconsistente = false, liqL = 0;
+  if (metodoLiquido === "volumen") {
+    liqL = isFinite(volumenIngeridoMl) ? Math.max(0, volumenIngeridoMl) / 1000 : 0;
+  } else {
+    const hayRecipiente = isFinite(pesoRecipienteAntes) && isFinite(pesoRecipienteDespues);
+    liquidoG = hayRecipiente ? (pesoRecipienteAntes - pesoRecipienteDespues) : 0;
+    recipienteInconsistente = hayRecipiente && liquidoG < 0;
+    liqL = Math.max(0, liquidoG) / 1000;
+  }
   const orinaL = isFinite(orinaMl) ? orinaMl / 1000 : 0;
   const perdidaNetaKg = pesoPre - pesoPost; // cambio de peso sin corregir: el déficit real del organismo
   const perdidaSudorL = perdidaNetaKg + liqL - orinaL; // corregida por ingesta y diuresis: el sudor realmente producido
   const tasaSudorLh = perdidaSudorL / durHoras;
   const pctPeso = (perdidaNetaKg / pesoPre) * 100;
 
-  return { pesoPre, pesoPost, pesoRecipienteAntes, pesoRecipienteDespues, liquidoG, recipienteInconsistente, liqL, orinaL, durMin, durSeg, durHoras, perdidaNetaKg, perdidaSudorL, tasaSudorLh, pctPeso };
+  return { metodoLiquido, volumenIngeridoMl, pesoPre, pesoPost, pesoRecipienteAntes, pesoRecipienteDespues, liquidoG, recipienteInconsistente, liqL, orinaL, durMin, durSeg, durHoras, perdidaNetaKg, perdidaSudorL, tasaSudorLh, pctPeso };
 }
 
 function calcularSudor() {
@@ -1302,9 +1342,14 @@ async function descargarReporte() {
   y = camposListaD(doc, [
     ["Peso antes del ejercicio", `${val("pesoPre")} kg`],
     ["Peso después del ejercicio", `${val("pesoPost")} kg`],
-    ["Peso del recipiente de líquido, antes", `${document.getElementById("pesoRecipienteAntes").value || "-"} g`],
-    ["Peso del recipiente de líquido, después", `${document.getElementById("pesoRecipienteDespues").value || "-"} g`],
-    ["Líquido ingerido (calculado)", r ? `${Math.round(r.liqL * 1000)} mL` : "-"],
+    ["Método del líquido ingerido", ETIQUETAS_METODO_LIQUIDO[metodoLiquidoActual()]],
+    ...(metodoLiquidoActual() === "volumen"
+      ? [["Volumen total bebido (registrado)", `${document.getElementById("volumenIngerido").value || "0"} mL`]]
+      : [
+          ["Peso del recipiente de líquido, antes", `${document.getElementById("pesoRecipienteAntes").value || "-"} g`],
+          ["Peso del recipiente de líquido, después", `${document.getElementById("pesoRecipienteDespues").value || "-"} g`],
+        ]),
+    ["Líquido ingerido (usado en el cálculo)", r ? `${Math.round(r.liqL * 1000)} mL` : "-"],
     ["Orina durante el ejercicio", `${document.getElementById("orina").value || "0"} mL`],
     ["Duración del ejercicio", `${document.getElementById("durMin").value || "0"} min ${document.getElementById("durSeg").value || "0"} seg`],
   ], y);
