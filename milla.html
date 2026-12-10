@@ -289,6 +289,8 @@
   .caja-identificacion .ayuda{ font-size:0.78rem; color:#555; margin:0 0 4px; }
   .subtitulo-examinador{ margin-top:22px; border-top:1px solid #eee; padding-top:16px; }
 
+
+  .cita a, .nota-metodo a{ color:var(--teal); text-decoration:underline; text-underline-offset:2px; word-break:break-all; }
 </style>
 </head>
 <body>
@@ -522,7 +524,7 @@
   <!-- ===================== 4. HOJA DE REGISTRO ===================== -->
   <section class="bloque panel" id="panel-registro">
     <h2>5. Hoja de registro del test</h2>
-    <div class="nota-metodo" style="margin-top:0;">Kline GM, Porcari JP, Hintermeister R, Freedson PS, Ward A, McCarron RF, Ross J, Rippe JM. Estimation of VO<sub>2</sub>max from a one-mile track walk, gender, age, and body weight. <em>Med Sci Sports Exerc.</em> 1987;19(3):253-9.</div>
+    <div class="nota-metodo" style="margin-top:0;">Kline GM, Porcari JP, Hintermeister R, Freedson PS, Ward A, McCarron RF, Ross J, Rippe JM. Estimation of VO<sub>2</sub>max from a one-mile track walk, gender, age, and body weight. <em>Med Sci Sports Exerc.</em> 1987;19(3):253-9. <a href="https://pubmed.ncbi.nlm.nih.gov/3600239/" target="_blank" rel="noopener">PMID: 3600239</a>.</div>
 
     <div class="fila" style="margin-top:14px;">
       <div><label>Tiempo total T1 (min) <button type="button" class="info-btn" data-tip="t1" aria-label="Definición">?</button></label><input type="number" id="t1min" min="0" max="60"></div>
@@ -567,8 +569,8 @@
     </div>
 
     <div class="cita">
-      ¹ Tanaka H, Monahan KD, Seals DR. Age-predicted maximal heart rate revisited. J Am Coll Cardiol. 2001 Jan;37(1):153-6. PMID: 11153730.<br>
-      ² Kline GM, Porcari JP, Hintermeister R, Freedson PS, Ward A, McCarron RF, Ross J, Rippe JM. Estimation of VO2max from a one-mile track walk, gender, age, and body weight. Med Sci Sports Exerc. 1987;19(3):253-9.<br>
+      ¹ Tanaka H, Monahan KD, Seals DR. Age-predicted maximal heart rate revisited. J Am Coll Cardiol. 2001 Jan;37(1):153-6. <a href="https://pubmed.ncbi.nlm.nih.gov/11153730/" target="_blank" rel="noopener">PMID: 11153730</a>. <a href="https://doi.org/10.1016/s0735-1097(00)01054-8" target="_blank" rel="noopener">doi:10.1016/s0735-1097(00)01054-8</a>.<br>
+      ² Kline GM, Porcari JP, Hintermeister R, Freedson PS, Ward A, McCarron RF, Ross J, Rippe JM. Estimation of VO2max from a one-mile track walk, gender, age, and body weight. Med Sci Sports Exerc. 1987;19(3):253-9. <a href="https://pubmed.ncbi.nlm.nih.gov/3600239/" target="_blank" rel="noopener">PMID: 3600239</a>.<br>
       ³ American College of Sports Medicine. ACSM's Guidelines for Exercise Testing and Prescription. 12.ª ed. Philadelphia: Wolters Kluwer; 2025. ISBN 978-1-9752-1921-5. (Tabla de contraindicaciones absolutas y relativas para la prueba de esfuerzo.)
     </div>
       <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 4. Consentimiento</button></div>
