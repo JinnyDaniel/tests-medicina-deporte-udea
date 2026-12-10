@@ -260,6 +260,32 @@
   .nav-panel{ display:flex; justify-content:space-between; margin-top:22px; gap:10px; border-top:1px solid #eee; padding-top:16px; }
   .nav-panel .sig{ margin-left:auto; }
   @media (max-width:480px){ .tab{ font-size:0.76rem; padding:8px 7px; } }
+
+  /* Barra fija del paciente (mismo estilo que la barra de estado de antropometria-isak.html) */
+  .barra-paciente{
+    position:sticky; top:0; z-index:50; background:#fff; border:1px solid var(--gris-borde); border-left:5px solid var(--teal);
+    border-radius:10px; padding:9px 14px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center;
+    box-shadow:0 2px 8px rgba(0,0,0,0.06);
+  }
+  .barra-paciente.vacia{ border-left-color:#b26a00; }
+  .barra-paciente .bp-ico{ width:22px; height:22px; fill:var(--teal); flex-shrink:0; }
+  .barra-paciente.vacia .bp-ico{ fill:#b26a00; }
+  .barra-paciente .bp-datos{ flex:1; min-width:180px; font-size:0.88rem; line-height:1.35; }
+  .barra-paciente .bp-datos b{ color:var(--azul-oscuro); font-size:0.95rem; }
+  .barra-paciente .bp-datos small{ display:block; color:#666; font-size:0.78rem; }
+  .barra-paciente .bp-alerta{ background:var(--rojo); border:1px solid var(--rojo-borde); color:#b3261e; border-radius:20px; padding:2px 10px; font-size:0.74rem; font-weight:700; display:none; }
+  .barra-paciente .bp-alerta.visible{ display:inline-block; }
+  @media (max-width:480px){ .barra-paciente{ padding:7px 10px; gap:4px 8px; } .barra-paciente .bp-ico{ display:none; } .barra-paciente .bp-datos{ min-width:0; font-size:0.8rem; } .barra-paciente .bp-datos b{ font-size:0.86rem; } .barra-paciente .bp-datos small{ font-size:0.72rem; } }
+  .barra-paciente button{ margin:0; background:#e9f6f6; color:var(--azul-oscuro); border:1px solid #bfe0de; padding:5px 10px; font-size:0.78rem; }
+
+  /* Recuadro de identificación del paciente */
+  .caja-identificacion{ background:#e9f6f6; border:1px solid #bfe0de; border-left:5px solid var(--teal); border-radius:10px; padding:4px 16px 14px; margin:16px 0 8px; }
+  .caja-identificacion h3, .subtitulo-examinador{ display:flex; align-items:center; gap:8px; color:var(--azul-oscuro); font-size:0.98rem; margin:12px 0 2px; }
+  .caja-identificacion h3 svg, .subtitulo-examinador svg{ width:20px; height:20px; fill:var(--teal); }
+  .caja-identificacion .ayuda{ font-size:0.78rem; color:#555; margin:0 0 4px; }
+  .subtitulo-examinador{ margin-top:22px; border-top:1px solid #eee; padding-top:16px; }
+
+  .intro-registro{ display:flex; gap:10px; align-items:flex-start; background:var(--amarillo); border:1px solid var(--amarillo-borde); border-radius:8px; padding:10px 14px; font-size:0.86rem; margin:12px 0 4px; }
 </style>
 </head>
 <body>
@@ -291,11 +317,17 @@
   <h1 class="titulo-pagina">Tasa de sudoración e hidratación</h1>
   <p class="subtitulo-pagina">Cambio de peso corporal pre/post-ejercicio — Sawka y cols. (2007)</p>
 
+  <div class="barra-paciente vacia" id="barraPaciente" aria-live="polite">
+    <svg class="bp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg>
+    <div class="bp-datos" id="bpDatos"></div>
+    <button type="button" onclick="irA('sesion')">Editar datos</button>
+  </div>
+
   <nav class="tabs" id="tabs">
     <button type="button" class="tab activa" data-tab="chequeo">1. Chequeo <span class="pill" id="pill-chequeo"></span></button>
-    <button type="button" class="tab" data-tab="sesion">2. Sesión</button>
+    <button type="button" class="tab" data-tab="sesion">2. Paciente y sesión</button>
     <button type="button" class="tab" data-tab="consentimiento">3. Consentimiento</button>
-    <button type="button" class="tab" data-tab="registro">4. Registro</button>
+    <button type="button" class="tab" data-tab="registro">4. Registro del test</button>
   </nav>
 
   <!-- ===================== 1. LISTA DE CHEQUEO ===================== -->
@@ -325,12 +357,37 @@
         </ul>
       </div>
     </div>
-      <div class="nav-panel"><button type="button" class="sig" onclick="irRelativo(1)">2. Sesión &rarr;</button></div>
+      <div class="nav-panel"><button type="button" class="sig" onclick="irRelativo(1)">2. Paciente y sesión &rarr;</button></div>
   </section>
 
   <!-- ===================== 2. DATOS DE LA SESIÓN ===================== -->
   <section class="bloque panel" id="panel-sesion">
-    <h2>2. Datos de la sesión</h2>
+    <h2>2. Paciente y datos de la sesión</h2>
+    <div class="caja-identificacion" id="cajaIdentificacion">
+      <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-3.33 0-10 1.67-10 5v3h20v-3c0-3.33-6.67-5-10-5z"/></svg> Identificación del paciente</h3>
+      <p class="ayuda">Estos datos se muestran en la barra fija de arriba durante todo el test y salen en los PDF.</p>
+      <label>Nombre del participante</label>
+      <input type="text" id="nombre">
+
+      <div class="fila">
+        <div><label>Edad (años)</label><input type="number" id="edad" min="5" max="100"></div>
+        <div><label>Documento de identidad</label><input type="text" id="id"></div>
+        <div><label>Sexo</label>
+          <select id="sexo">
+            <option value="">Seleccione</option>
+            <option value="1">Hombre</option>
+            <option value="0">Mujer</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="fila">
+        <div><label>Nombre del contacto de emergencia</label><input type="text" id="contactoEmergenciaNombre"></div>
+        <div><label>Teléfono del contacto de emergencia</label><input type="tel" id="contactoEmergenciaTel"></div>
+      </div>
+    </div>
+
+    <h3 class="subtitulo-examinador"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg> Examinador y fecha</h3>
     <div class="fila">
       <div><label>Fecha</label><input type="text" id="fecha"></div>
       <div><label>Hora</label><input type="text" id="hora"></div>
@@ -347,25 +404,6 @@
       <input type="text" id="registroMedicoExaminador" placeholder="Ej. RM 1234567">
     </div>
 
-    <label>Nombre del participante</label>
-    <input type="text" id="nombre">
-
-    <div class="fila">
-      <div><label>Edad (años)</label><input type="number" id="edad" min="5" max="100"></div>
-      <div><label>Documento de identidad</label><input type="text" id="id"></div>
-      <div><label>Sexo</label>
-        <select id="sexo">
-          <option value="">Seleccione</option>
-          <option value="1">Hombre</option>
-          <option value="0">Mujer</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="fila">
-      <div><label>Nombre del contacto de emergencia</label><input type="text" id="contactoEmergenciaNombre"></div>
-      <div><label>Teléfono del contacto de emergencia</label><input type="tel" id="contactoEmergenciaTel"></div>
-    </div>
 
     <label>Tipo de sesión / actividad</label>
     <input type="text" id="tipoSesion" placeholder="Ej. Fútbol, entrenamiento técnico en cancha">
@@ -418,12 +456,13 @@
     <div style="margin-top:18px;">
       <button type="button" onclick="descargarConsentimiento()">Descargar consentimiento informado (PDF)</button>
     </div>
-      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 2. Sesión</button><button type="button" class="sig" onclick="irRelativo(1)">4. Registro &rarr;</button></div>
+      <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 2. Paciente y sesión</button><button type="button" class="sig" onclick="irRelativo(1)">4. Registro del test &rarr;</button></div>
   </section>
 
   <!-- ===================== 4. HOJA DE REGISTRO ===================== -->
   <section class="bloque panel" id="panel-registro">
     <h2>4. Hoja de registro del test</h2>
+    <div class="intro-registro">📝 <span>Aquí se anotan los datos de la prueba en sí (peso antes y después, líquido ingerido, orina y duración), se calcula la tasa de sudoración y se descarga el reporte.</span></div>
     <div class="nota-metodo" style="margin-top:0;">Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. <em>Med Sci Sports Exerc.</em> 2007;39(2):377-390.</div>
 
     <div class="fila" style="margin-top:14px;">
@@ -1620,6 +1659,33 @@ function actualizarPills() {
 }
 document.querySelector("main").addEventListener("change", actualizarPills);
 actualizarPills();
+
+// ---------- Barra fija del paciente ----------
+// Muestra siempre a quién se le está haciendo el test (seguridad), en todas las pestañas.
+function actualizarBarraPaciente() {
+  const v = (id) => { const e = document.getElementById(id); return e ? e.value.trim() : ""; };
+  const nombre = v("nombre"), doc = v("id"), edad = v("edad");
+  const sexoSel = document.getElementById("sexo");
+  const sexo = sexoSel && sexoSel.value !== "" ? sexoSel.options[sexoSel.selectedIndex].text : "";
+  const barra = document.getElementById("barraPaciente");
+  const datos = document.getElementById("bpDatos");
+  const vacia = !nombre && !doc;
+  barra.classList.toggle("vacia", vacia);
+  if (vacia) {
+    datos.innerHTML = "<b>Paciente sin identificar</b><small>Complete nombre y documento en la pestaña «2. Paciente y sesión».</small>";
+  } else {
+    const detalle = [doc ? "Doc. " + doc : "Sin documento", edad ? edad + " años" : "", sexo].filter(Boolean).join(" · ");
+    datos.innerHTML = "";
+    const b = document.createElement("b"); b.textContent = nombre || "Sin nombre";
+    const s = document.createElement("small"); s.textContent = detalle;
+    datos.append(b, s);
+  }
+  const alerta = document.getElementById("bpAlertaParq");
+  if (alerta) alerta.classList.toggle("visible", !!document.querySelector('#panel-parq input[type=radio][value="si"]:checked'));
+}
+document.querySelector("main").addEventListener("input", actualizarBarraPaciente);
+document.querySelector("main").addEventListener("change", actualizarBarraPaciente);
+actualizarBarraPaciente();
 </script>
 </body>
 </html>
