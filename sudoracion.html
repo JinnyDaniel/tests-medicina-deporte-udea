@@ -77,6 +77,10 @@
     font-size:0.9rem; cursor:pointer;
   }
   button.secundario{ background:#888; }
+  .recipiente-extra{ align-items:end; }
+  .recipiente-extra .quitar-recipiente{ margin:0; padding:9px 12px; }
+  .acciones-recipientes{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .acciones-recipientes button{ margin:0; }
   button:disabled{ background:#b7bab6; cursor:not-allowed; }
   .checkbox-consent{ display:flex; gap:8px; align-items:flex-start; margin-top:16px; font-size:0.88rem; }
   .privacidad-box{
@@ -413,6 +417,16 @@
       <div class="campo-metodo-volumen" hidden><label>Volumen total de líquido bebido (mL) <button type="button" class="info-btn" data-tip="volumenbebido" aria-label="Definición">?</button></label><input type="number" step="10" id="volumenIngerido" min="0" max="10000" placeholder="0"></div>
       <div><label>Orina durante el ejercicio (mL) — opcional</label><input type="number" id="orina" min="0" max="2000" placeholder="0"></div>
     </div>
+    <div class="campo-metodo-pesaje">
+      <label class="ninguno-check" style="margin-top:10px;"><input type="checkbox" id="variosRecipientes" onchange="toggleVariosRecipientes()">Bebió de más de un recipiente <button type="button" class="info-btn" data-tip="variosrecipientes" aria-label="Definición">?</button></label>
+      <div id="bloqueRecipientesExtra" hidden>
+        <div id="recipientesExtra"></div>
+        <div class="acciones-recipientes">
+          <button type="button" class="secundario" onclick="agregarRecipiente()">+ Añadir otro recipiente</button>
+          <span class="nota-metodo" style="margin:0;" id="resumenRecipientes"></span>
+        </div>
+      </div>
+    </div>
     <div class="fila">
       <div><label>Duración del ejercicio (min)</label><input type="number" id="durMin" min="0" max="300"></div>
       <div><label>Duración del ejercicio (seg adicionales)</label><input type="number" id="durSeg" min="0" max="59"></div>
@@ -420,7 +434,7 @@
 
     <div class="formula-box">
       <p class="formula-titulo">Método utilizado (cambio de peso corporal) — Sawka y cols. (2007)¹</p>
-      <p class="formula-tex campo-metodo-pesaje">Líquido ingerido (L) <span class="op">=</span> [Peso recipiente antes (g) <span class="op">−</span> Peso recipiente después (g)] <span class="op">÷</span> 1000</p>
+      <p class="formula-tex campo-metodo-pesaje">Líquido ingerido (L) <span class="op">=</span> Σ [Peso recipiente antes (g) <span class="op">−</span> Peso recipiente después (g)] <span class="op">÷</span> 1000 &nbsp;<small>(suma de todos los recipientes usados)</small></p>
       <p class="formula-tex campo-metodo-volumen" hidden>Líquido ingerido (L) <span class="op">=</span> Volumen total bebido (mL) <span class="op">÷</span> 1000</p>
       <p class="formula-tex">Pérdida de sudor (L) <span class="op">=</span> Peso pre (kg) <span class="op">−</span> Peso post (kg) <span class="op">+</span> Líquido ingerido (L) <span class="op">−</span> Orina (L)</p>
       <p class="formula-tex">Tasa de sudoración (L·h<sup>-1</sup>) <span class="op">=</span> Pérdida de sudor (L) <span class="op">÷</span> Duración del ejercicio (h)</p>
@@ -500,13 +514,13 @@
   <p class="subt">Tasa de sudoración e hidratación</p>
   <ul class="protocolo-lista" id="protocoloLista">
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>1. Explicar la prueba y firmar el consentimiento informado.</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>2. Método de pesaje: pesar el recipiente de líquido lleno, antes de empezar (peso del recipiente, antes). Método de volumen: anotar el volumen de cada bebida que se entregue.</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>2. Método de pesaje: pesar cada recipiente de líquido lleno, antes de empezar (peso del recipiente, antes); si usa más de uno, marque "Bebió de más de un recipiente" y registre cada uno. Método de volumen: anotar el volumen de cada bebida que se entregue.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>3. El participante orina (vejiga vacía) y se pesa con ropa mínima o seca (peso pre).</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>4. Iniciar el cronómetro al comenzar el entrenamiento.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>5. Durante la sesión: si aplica, registrar el volumen de orina.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>6. Al terminar: detener el cronómetro y registrar la duración total.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>7. Secar el sudor de la piel con la toalla y pesar nuevamente, con la misma ropa que en la pesada pre (peso post).</span></label></li>
-    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>8. Método de pesaje: pesar el recipiente de líquido restante (peso del recipiente, después). Método de volumen: sumar el volumen total bebido (mL).</span></label></li>
+    <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>8. Método de pesaje: pesar cada recipiente con el líquido restante (peso del recipiente, después). Método de volumen: sumar el volumen total bebido (mL).</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>9. Calcular la tasa de sudoración y revisar las recomendaciones de hidratación.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>10. Evaluación posterior: indagar síntomas antes del alta.</span></label></li>
     <li><label><input type="checkbox" onchange="toggleChecklistItem(this)"><span>11. Descargar y archivar los PDF.</span></label></li>
@@ -568,6 +582,7 @@ const DEFINICIONES_CAMPO = {
   pesopost: "Con el sudor de la piel secado con una toalla (no retirar el sudor subestima la pérdida) y, si es posible, con la misma ropa —ya seca— que en la pesada previa.",
   recipiente: "El volumen de líquido ingerido se calcula pesando el recipiente completo antes de la sesión y lo que queda al terminar: la diferencia en gramos equivale aproximadamente al volumen bebido en mL (densidad del agua ≈1 g/mL). Es el método gravimétrico de referencia para cuantificar la ingesta de líquidos durante el ejercicio⁴. Si el participante rellena el recipiente durante la sesión, sume ese peso adicional al peso registrado como 'antes'.",
   metodoliquido: "Elija cómo se cuantifica el líquido ingerido durante la sesión. Por pesaje: se pesa el recipiente lleno antes y lo que queda al terminar; la diferencia en gramos equivale a mL (método gravimétrico de referencia⁴, el más preciso). Volumen total: se registra directamente el volumen bebido en mL (p. ej., número de botellas o vasos de volumen conocido, o un recipiente graduado); es más práctico en campo, pero depende de que el registro sea completo y de que el participante no derrame ni escupa líquido.",
+  variosrecipientes: "Marque esta opción si el participante bebió de dos o más recipientes (p. ej., una botella de agua y otra de bebida deportiva). Cada recipiente se pesa lleno antes de la sesión y de nuevo al terminar; el líquido ingerido total es la suma de las diferencias de todos los recipientes. Un recipiente que se terminó por completo se pesa vacío al final.",
   volumenbebido: "Volumen total de líquido que el participante bebió durante toda la sesión, en mL (p. ej., 2 botellas de 500 mL completas = 1000 mL). Sume todas las bebidas consumidas entre la pesada pre y la pesada post. El líquido derramado, usado para mojarse o escupido no cuenta como ingerido.",
   pctpeso: "Porcentaje del peso corporal perdido entre antes y después del ejercicio, sin corregir por el líquido ingerido ni la orina: es el indicador que usa el ACSM¹ para el riesgo de deshidratación durante el ejercicio. El ACSM¹ fija el 2 % como el umbral a partir del cual el déficit de agua puede deteriorar el rendimiento y la termorregulación. No existe un punto de corte único de 'deshidratación significativa': aquí se usa >3 % como una referencia orientadora, no un valor validado por un estudio específico, para señalar un déficit claramente mayor.",
   recomendacion: "El volumen por hora sugerido para la próxima sesión se estima igual a la tasa de sudoración medida en ESTA sesión, ajustándolo siempre a lo que tolere el estómago; el ACSM¹ recomienda beber lo suficiente para no perder más del 2 % del peso corporal, sin sobrepasar la tolerancia gastrointestinal individual. La rehidratación posterior a esta sesión usa la relación de 150 % del peso perdido que describieron Shirreffs y cols.² (1996): reponer solo el volumen exacto perdido no basta, porque buena parte se excreta de nuevo como orina si la bebida no contiene suficiente sodio.",
@@ -917,6 +932,7 @@ function validarDatosRazonables() {
     if (document.getElementById(id).closest("[hidden]")) continue; // campo del método de líquido no seleccionado
     if (!validarRangoNumerico(id)) return false;
   }
+  if (!validarRecipientesExtra()) return false;
   if (!validarDuracion()) return false;
   if (!validarTelefono("contactoEmergenciaTel", "El teléfono del contacto de emergencia")) return false;
   return true;
@@ -943,6 +959,88 @@ function actualizarMetodoLiquido() {
   document.querySelectorAll(".campo-metodo-volumen").forEach((el) => { el.hidden = metodo !== "volumen"; });
 }
 
+// ---------- Varios recipientes (método de pesaje) ----------
+function renumerarRecipientes() {
+  const filas = document.querySelectorAll("#recipientesExtra .recipiente-extra");
+  filas.forEach((fila, i) => {
+    const n = i + 2;
+    fila.querySelector(".etq-antes").textContent = `Recipiente ${n}: peso antes (g)`;
+    fila.querySelector(".etq-despues").textContent = `Recipiente ${n}: peso después (g)`;
+  });
+  const total = filas.length + 1;
+  document.getElementById("resumenRecipientes").textContent = `${total} recipientes registrados (el primero es el de los campos de arriba).`;
+}
+
+function agregarRecipiente() {
+  const fila = document.createElement("div");
+  fila.className = "fila recipiente-extra";
+  fila.innerHTML = `
+    <div><label class="etq-antes"></label><input type="number" step="1" min="0" max="5000" placeholder="0" class="rec-antes"></div>
+    <div><label class="etq-despues"></label><input type="number" step="1" min="0" max="5000" placeholder="0" class="rec-despues"></div>
+    <div><button type="button" class="secundario quitar-recipiente" aria-label="Quitar recipiente">Quitar</button></div>`;
+  fila.querySelector(".quitar-recipiente").addEventListener("click", () => {
+    fila.remove();
+    if (!document.querySelector("#recipientesExtra .recipiente-extra")) {
+      document.getElementById("variosRecipientes").checked = false;
+      toggleVariosRecipientes();
+    } else {
+      renumerarRecipientes();
+    }
+  });
+  document.getElementById("recipientesExtra").appendChild(fila);
+  renumerarRecipientes();
+}
+
+function toggleVariosRecipientes() {
+  const activo = document.getElementById("variosRecipientes").checked;
+  document.getElementById("bloqueRecipientesExtra").hidden = !activo;
+  if (activo && !document.querySelector("#recipientesExtra .recipiente-extra")) agregarRecipiente();
+}
+
+function variosRecipientesActivo() {
+  return metodoLiquidoActual() === "pesaje" && document.getElementById("variosRecipientes").checked;
+}
+
+// Lista de recipientes con sus pesos: el 1 son los campos fijos; los demás, las filas añadidas (si la opción está activa).
+function obtenerRecipientes() {
+  const lista = [{
+    n: 1,
+    antesTxt: document.getElementById("pesoRecipienteAntes").value.trim(),
+    despuesTxt: document.getElementById("pesoRecipienteDespues").value.trim(),
+  }];
+  if (variosRecipientesActivo()) {
+    document.querySelectorAll("#recipientesExtra .recipiente-extra").forEach((fila, i) => {
+      lista.push({
+        n: i + 2,
+        antesTxt: fila.querySelector(".rec-antes").value.trim(),
+        despuesTxt: fila.querySelector(".rec-despues").value.trim(),
+      });
+    });
+  }
+  return lista.map((rec) => {
+    const antes = parseFloat(rec.antesTxt);
+    const despues = parseFloat(rec.despuesTxt);
+    const completo = isFinite(antes) && isFinite(despues);
+    const difG = completo ? antes - despues : 0;
+    return { ...rec, antes, despues, completo, difG, inconsistente: completo && difG < 0 };
+  });
+}
+
+function validarRecipientesExtra() {
+  if (!variosRecipientesActivo()) return true;
+  for (const input of document.querySelectorAll("#recipientesExtra input")) {
+    const valor = input.value.trim();
+    if (valor === "") continue;
+    const n = parseFloat(valor);
+    if (!isFinite(n) || n < 0 || n > 5000) {
+      alert(`El peso de cada recipiente debe ser un valor razonable, entre 0 y 5000 g. Revise el valor ingresado (${valor}).`);
+      input.focus();
+      return false;
+    }
+  }
+  return true;
+}
+
 function obtenerResultadosSudor() {
   const pesoPre = parseFloat(document.getElementById("pesoPre").value);
   const pesoPost = parseFloat(document.getElementById("pesoPost").value);
@@ -960,14 +1058,16 @@ function obtenerResultadosSudor() {
   //  - volumen: volumen total bebido registrado directamente (mL).
   const metodoLiquido = metodoLiquidoActual();
   const volumenIngeridoMl = parseFloat(document.getElementById("volumenIngerido").value);
-  let liquidoG = 0, recipienteInconsistente = false, liqL = 0;
+  let liquidoG = 0, recipienteInconsistente = false, liqL = 0, recipientes = [], recipientesInconsistentes = [];
   if (metodoLiquido === "volumen") {
     liqL = isFinite(volumenIngeridoMl) ? Math.max(0, volumenIngeridoMl) / 1000 : 0;
   } else {
-    const hayRecipiente = isFinite(pesoRecipienteAntes) && isFinite(pesoRecipienteDespues);
-    liquidoG = hayRecipiente ? (pesoRecipienteAntes - pesoRecipienteDespues) : 0;
-    recipienteInconsistente = hayRecipiente && liquidoG < 0;
-    liqL = Math.max(0, liquidoG) / 1000;
+    // Suma de las diferencias de cada recipiente; un recipiente con peso "después" mayor que "antes" cuenta como 0 mL.
+    recipientes = obtenerRecipientes();
+    recipientesInconsistentes = recipientes.filter((rec) => rec.inconsistente);
+    recipienteInconsistente = recipientesInconsistentes.length > 0;
+    liquidoG = recipientes.reduce((acc, rec) => acc + Math.max(0, rec.difG), 0);
+    liqL = liquidoG / 1000;
   }
   const orinaL = isFinite(orinaMl) ? orinaMl / 1000 : 0;
   const perdidaNetaKg = pesoPre - pesoPost; // cambio de peso sin corregir: el déficit real del organismo
@@ -975,7 +1075,7 @@ function obtenerResultadosSudor() {
   const tasaSudorLh = perdidaSudorL / durHoras;
   const pctPeso = (perdidaNetaKg / pesoPre) * 100;
 
-  return { metodoLiquido, volumenIngeridoMl, pesoPre, pesoPost, pesoRecipienteAntes, pesoRecipienteDespues, liquidoG, recipienteInconsistente, liqL, orinaL, durMin, durSeg, durHoras, perdidaNetaKg, perdidaSudorL, tasaSudorLh, pctPeso };
+  return { metodoLiquido, volumenIngeridoMl, pesoPre, pesoPost, pesoRecipienteAntes, pesoRecipienteDespues, liquidoG, recipienteInconsistente, recipientes, recipientesInconsistentes, liqL, orinaL, durMin, durSeg, durHoras, perdidaNetaKg, perdidaSudorL, tasaSudorLh, pctPeso };
 }
 
 function calcularSudor() {
@@ -1027,7 +1127,10 @@ function calcularSudor() {
     avisos.push("El líquido ingerido (menos la orina) superó la pérdida de peso registrada: revise los datos, ya que una tasa de sudoración negativa no es fisiológicamente esperable salvo una sobrehidratación importante.");
   }
   if (r.recipienteInconsistente) {
-    avisos.push(`El peso del recipiente después (${r.pesoRecipienteDespues} g) fue mayor que antes (${r.pesoRecipienteAntes} g): revise si se rellenó el recipiente durante la sesión sin sumar ese peso. Mientras tanto, se asumió 0 mL de líquido ingerido.`);
+    r.recipientesInconsistentes.forEach((rec) => {
+      const nombreRec = r.recipientes.length > 1 ? `del recipiente ${rec.n} ` : "del recipiente ";
+      avisos.push(`El peso ${nombreRec}después (${rec.despues} g) fue mayor que antes (${rec.antes} g): revise si se rellenó durante la sesión sin sumar ese peso. Mientras tanto, se asumió 0 mL de líquido ingerido de ese recipiente.`);
+    });
   }
   const cont = document.getElementById("avisosResultado");
   cont.innerHTML = "";
@@ -1342,13 +1445,18 @@ async function descargarReporte() {
   y = camposListaD(doc, [
     ["Peso antes del ejercicio", `${val("pesoPre")} kg`],
     ["Peso después del ejercicio", `${val("pesoPost")} kg`],
-    ["Método del líquido ingerido", ETIQUETAS_METODO_LIQUIDO[metodoLiquidoActual()]],
+    ["Método del líquido ingerido", ETIQUETAS_METODO_LIQUIDO[metodoLiquidoActual()] + (variosRecipientesActivo() ? ` — ${obtenerRecipientes().length} recipientes` : "")],
     ...(metodoLiquidoActual() === "volumen"
       ? [["Volumen total bebido (registrado)", `${document.getElementById("volumenIngerido").value || "0"} mL`]]
-      : [
-          ["Peso del recipiente de líquido, antes", `${document.getElementById("pesoRecipienteAntes").value || "-"} g`],
-          ["Peso del recipiente de líquido, después", `${document.getElementById("pesoRecipienteDespues").value || "-"} g`],
-        ]),
+      : variosRecipientesActivo()
+        ? obtenerRecipientes().map((rec) => [
+            `Recipiente ${rec.n} (antes / después)`,
+            `${rec.antesTxt || "-"} g / ${rec.despuesTxt || "-"} g${rec.completo ? ` (${Math.max(0, rec.difG)} mL)` : ""}`,
+          ])
+        : [
+            ["Peso del recipiente de líquido, antes", `${document.getElementById("pesoRecipienteAntes").value || "-"} g`],
+            ["Peso del recipiente de líquido, después", `${document.getElementById("pesoRecipienteDespues").value || "-"} g`],
+          ]),
     ["Líquido ingerido (usado en el cálculo)", r ? `${Math.round(r.liqL * 1000)} mL` : "-"],
     ["Orina durante el ejercicio", `${document.getElementById("orina").value || "0"} mL`],
     ["Duración del ejercicio", `${document.getElementById("durMin").value || "0"} min ${document.getElementById("durSeg").value || "0"} seg`],
