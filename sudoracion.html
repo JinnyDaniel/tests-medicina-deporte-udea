@@ -292,6 +292,8 @@
   details.supuestos summary::before{ content:"?"; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--teal); color:#fff; font-size:0.66rem; font-weight:700; }
   details.supuestos[open] summary{ margin-bottom:4px; }
   details.supuestos .nota-metodo{ margin:4px 0 0; }
+
+  .cita a, .nota-metodo a{ color:var(--teal); text-decoration:underline; text-underline-offset:2px; word-break:break-all; }
 </style>
 </head>
 <body>
@@ -468,7 +470,7 @@
   <!-- ===================== 4. HOJA DE REGISTRO ===================== -->
   <section class="bloque panel" id="panel-registro">
     <h2>4. Hoja de registro del test</h2>
-    <div class="nota-metodo" style="margin-top:0;">Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. <em>Med Sci Sports Exerc.</em> 2007;39(2):377-390.</div>
+    <div class="nota-metodo" style="margin-top:0;">Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. <em>Med Sci Sports Exerc.</em> 2007;39(2):377-390. <a href="https://doi.org/10.1249/mss.0b013e31802ca597" target="_blank" rel="noopener">doi:10.1249/mss.0b013e31802ca597</a>.</div>
 
     <div class="fila" style="margin-top:14px;">
       <div><label>Peso antes del ejercicio (kg) <button type="button" class="info-btn" data-tip="pesopre" aria-label="Definición">?</button></label><input type="number" step="0.1" id="pesoPre" min="20" max="250"></div>
@@ -548,10 +550,10 @@
     </div>
 
     <div class="cita">
-      ¹ Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. Med Sci Sports Exerc. 2007;39(2):377-390. doi:10.1249/mss.0b013e31802ca597.<br>
-      ² Shirreffs SM, Taylor AJ, Leiper JB, Maughan RJ. Post-exercise rehydration in man: effects of volume consumed and drink sodium content. Med Sci Sports Exerc. 1996;28(10):1260-1271. doi:10.1097/00005768-199610000-00009.<br>
-      ³ Baker LB. Sweating Rate and Sweat Sodium Concentration in Athletes: A Review of Methodology and Intra/Interindividual Variability. Sports Med. 2017;47(Suppl 1):111-128. (Confirma el cambio de peso corporal como el método más simple y preciso para estimar la tasa de sudoración de cuerpo entero.)<br>
-      ⁴ Baker LB, Alfred S, Lee KA, Bonsignore JL, Osterberg KL, Shepherd B, De Chavez PJD, Bentkovski K. Accuracy of a smart bottle in measuring fluid intake by American football players during pre-season training. Sci Rep. 2023;13(1):11383. doi:10.1038/s41598-023-38613-9. (El peso del recipiente antes y después, convertido a volumen por la densidad del líquido, es el método de referencia gravimétrico usado en este estudio para cuantificar la ingesta de líquidos durante el ejercicio.)
+      ¹ Sawka MN, Burke LM, Eichner ER, Maughan RJ, Montain SJ, Stachenfeld NS. American College of Sports Medicine position stand: exercise and fluid replacement. Med Sci Sports Exerc. 2007;39(2):377-390. <a href="https://doi.org/10.1249/mss.0b013e31802ca597" target="_blank" rel="noopener">doi:10.1249/mss.0b013e31802ca597</a>.<br>
+      ² Shirreffs SM, Taylor AJ, Leiper JB, Maughan RJ. Post-exercise rehydration in man: effects of volume consumed and drink sodium content. Med Sci Sports Exerc. 1996;28(10):1260-1271. <a href="https://doi.org/10.1097/00005768-199610000-00009" target="_blank" rel="noopener">doi:10.1097/00005768-199610000-00009</a>.<br>
+      ³ Baker LB. Sweating Rate and Sweat Sodium Concentration in Athletes: A Review of Methodology and Intra/Interindividual Variability. Sports Med. 2017;47(Suppl 1):111-128. <a href="https://doi.org/10.1007/s40279-017-0691-5" target="_blank" rel="noopener">doi:10.1007/s40279-017-0691-5</a>. (Confirma el cambio de peso corporal como el método más simple y preciso para estimar la tasa de sudoración de cuerpo entero.)<br>
+      ⁴ Baker LB, Alfred S, Lee KA, Bonsignore JL, Osterberg KL, Shepherd B, De Chavez PJD, Bentkovski K. Accuracy of a smart bottle in measuring fluid intake by American football players during pre-season training. Sci Rep. 2023;13(1):11383. <a href="https://doi.org/10.1038/s41598-023-38613-9" target="_blank" rel="noopener">doi:10.1038/s41598-023-38613-9</a>. (El peso del recipiente antes y después, convertido a volumen por la densidad del líquido, es el método de referencia gravimétrico usado en este estudio para cuantificar la ingesta de líquidos durante el ejercicio.)
     </div>
       <div class="nav-panel"><button type="button" class="secundario" onclick="irRelativo(-1)">&larr; 3. Consentimiento</button></div>
   </section>
